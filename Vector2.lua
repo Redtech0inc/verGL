@@ -1,0 +1,125 @@
+local metatable
+Vector2 = {
+    add = function (self, vec)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+        if getmetatable(vec) ~= metatable then error("other argument is not a Vector2") end
+
+        return Vector2:new(self.x+vec.x,self.y+vec.y)
+    end,
+
+    sub = function (self, vec)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+        if getmetatable(vec) ~= metatable then error("other argument is not a Vector2") end
+
+        return Vector2:new(self.x-vec.x,self.y-vec.y)
+    end,
+
+    mul = function (self, vec)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+        if getmetatable(vec) ~= metatable then error("other argument is not a Vector2") end
+
+        return Vector2:new(self.x*vec.x,self.y*vec.y)
+    end,
+
+    div = function (self, vec)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+        if getmetatable(vec) ~= metatable then error("other argument is not a Vector2") end
+
+        return Vector2:new(self.x/vec.x,self.y/vec.y)
+    end,
+
+    unm = function (self)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+
+        return Vector2:new(-self.x,-self.y)
+    end,
+
+    tostring = function (self)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+
+        return "{"..self.x..","..self.y.."}"
+    end,
+
+    equals = function (self, vec)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+        if getmetatable(vec) ~= metatable then error("other argument is not a Vector2") end
+
+        if self.x ~= vec.x then return false
+        elseif self.y ~= vec.y then return false
+        else return true end
+    end,
+
+    lengthSqr = function (self)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+
+        return self.x * self.x + self.y * self.y
+    end,
+
+    length = function (self)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+
+        return math.sqrt(self:lengthSqr())
+    end,
+
+    normalize = function(self)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+
+        return self:mul(1 / self:length())
+    end,
+
+    dot = function (self, vec)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+        if getmetatable(vec) ~= metatable then error("other argument is not a Vector2") end
+
+        return self.x * vec.x + self.y * vec.y
+    end,
+
+    distanceSqr = function (self, vec)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+        if getmetatable(vec) ~= metatable then error("other argument is not a Vector2") end
+
+        local difX, difY = self.x-vec.x, self.y-vec.y
+        return difX*difX + difY*difY
+    end,
+
+    distance = function (self, vec)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+        if getmetatable(vec) ~= metatable then error("other argument is not a Vector2") end
+
+        return math.sqrt(self:distanceSqr(vec))
+    end,
+
+    copy = function (self)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+
+        return Vector2:new(self.x,self.y)
+    end,
+
+    totable = function(self)
+        return {self.x,self.y}
+    end
+}
+
+metatable = {
+        __name = "Vector2",
+        __index = Vector2,
+        __add = Vector2.add,
+        __sub = Vector2.sub,
+        __mul = Vector2.mul,
+        __div = Vector2.div,
+        __unm = Vector2.unm,
+        __tostring = Vector2.tostring,
+        __eq = Vector2.equals,
+}
+
+function Vector2:new(x,y)
+    local obj = {}
+
+    --always has to be a number (cannot be nil)
+    obj.x = x
+    obj.y = y
+    if type(obj.x) ~= "number" then obj.x = 0 end
+    if type(obj.y) ~= "number" then obj.y = 0 end
+
+    return setmetatable(obj, metatable)
+end

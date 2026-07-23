@@ -65,13 +65,40 @@ function VerGLBuffer:setTextColor(color)
     end
 end
 
-function VerGLBuffer:setText(char)
+function VerGLBuffer:setChar0(char)
     char = string.sub(tostring(char),1,1)
     for x=1,self.width do
         for y=1,self.height do
             self.txtBuffer[x][y] = char
         end
     end
+end
+
+function VerGLBuffer:setChar1(x,y,char)
+    char = string.sub(tostring(char),1,1)
+
+    if x <= 0 or x > self.width then return end
+    if y <= 0 or y > self.height then return end
+
+    self.txtBuffer[x][y] = char
+end
+
+function VerGLBuffer:refreshColor()
+    self:setBackgroundColor(self.color)
+end
+
+function VerGLBuffer:refreshTextColor()
+    self:setTextColor(self.textColor)
+end
+
+function VerGLBuffer:refreshText()
+    self:setChar0(" ")
+end
+
+function VerGLBuffer:refresh()
+    self:refreshColor()
+    self:refreshTextColor()
+    self:refreshText()
 end
 
 function VerGLBuffer:blit(x,y,color,textCol,text)
@@ -86,8 +113,14 @@ function VerGLBuffer:blit(x,y,color,textCol,text)
     --blit the text and wrap dynamically
     --TODO: maybe add like smart wrapping | edit: do that in a separate print method
     if text then 
-        local writingX, writingY = x, y
         text = tostring(text)
+        --quick skip if the text is already just 1 char
+        if #text == 1 then
+            self.txtBuffer[x][y] = text
+            return
+        end
+
+        local writingX, writingY = x, y
         for i=1,#text do
             if writingX > self.width then
                 writingX = 1

@@ -63,6 +63,10 @@ function VerGLWindow:setBuffer(buffer)
     self.buffer = buffer
 end
 
+function VerGLWindow:refreshBuffer()
+    self.buffer:refresh()
+end
+
 function VerGLWindow:flipBuffer()
     self.buffer:flip(self.output,self.x,self.y)
 end

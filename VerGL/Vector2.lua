@@ -97,19 +97,23 @@ Vector2 = {
 
     totable = function(self)
         return {self.x,self.y}
+    end,
+
+    getMetatable = function ()
+        return metatable
     end
 }
 
 metatable = {
-        __name = "Vector2",
-        __index = Vector2,
-        __add = Vector2.add,
-        __sub = Vector2.sub,
-        __mul = Vector2.mul,
-        __div = Vector2.div,
-        __unm = Vector2.unm,
-        __tostring = Vector2.tostring,
-        __eq = Vector2.equals,
+    __name = "Vector2",
+    __index = Vector2,
+    __add = Vector2.add,
+    __sub = Vector2.sub,
+    __mul = Vector2.mul,
+    __div = Vector2.div,
+    __unm = Vector2.unm,
+    __tostring = Vector2.tostring,
+    __eq = Vector2.equals,
 }
 
 function Vector2:new(x,y)
@@ -121,5 +125,5 @@ function Vector2:new(x,y)
     if type(obj.x) ~= "number" then obj.x = 0 end
     if type(obj.y) ~= "number" then obj.y = 0 end
 
-    return setmetatable(obj, metatable)
+    return setmetatable(obj, Vector2.metatable)
 end

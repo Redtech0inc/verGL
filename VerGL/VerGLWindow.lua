@@ -1,5 +1,3 @@
-VerGLWindow = {}
-VerGLWindow.__index = VerGLWindow
 local mountPath = shell.getRunningProgram()
 local pathDiv = string.find(mountPath,"/",nil,true)
 if pathDiv == nil then 
@@ -9,6 +7,9 @@ else
     if mountPath == "rom/" then mountPath = "" end
     require(mountPath.."VerGL/VerGLBuffer")
 end
+
+VerGLWindow = {}
+VerGLWindow.__index = VerGLWindow
 
 --check if the peripheral is a valid io medium
 local function authPeripheral(output)
@@ -59,7 +60,7 @@ function VerGLWindow:getBuffer()
 end
 
 function VerGLWindow:setBuffer(buffer)
-    if buffer.__index ~= VerGLBuffer.__index then error("input is not a buffer") end
+    --if buffer.__index ~= VerGLBuffer.__index then error("input is not a buffer") end
     self.buffer = buffer
 end
 

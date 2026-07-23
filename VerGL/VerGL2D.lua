@@ -6,7 +6,6 @@ else mountPath = string.sub(mountPath,1,pathDiv) end
 if mountPath == "rom/" then mountPath = "" end
 
 require(mountPath.."VerGL/VerGLWindow")
-require(mountPath.."VerGL/Vector2")
 require(mountPath.."VerGL/Sprite")
 
 VerGL2D = {}
@@ -16,7 +15,7 @@ function VerGL2D:new0(window)
     local obj = {}
 
     if not window then error("provided window is nil")
-    elseif getmetatable(window) ~= VerGLWindow.__index then error("provided window is not instance of VerGLWindow") end
+    elseif getmetatable(window) ~= getmetatable(VerGLWindow) then error("provided window is not instance of VerGLWindow") end
 
     obj.window = window
     obj.objects = {}
@@ -32,7 +31,7 @@ function VerGL2D:new1(x,y,width,height,peripheral,normColor,normTxtColor)
     obj.window = VerGLWindow:new(x,y,width,height,peripheral,normColor,normTxtColor)
     obj.objects = {{}}
 
-    setmetatable(self, obj)
+    setmetatable(obj, self)
     self.__index = self
     return obj
 end

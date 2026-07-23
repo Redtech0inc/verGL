@@ -1,13 +1,23 @@
+local mountPath = shell.getRunningProgram()
+local pathDiv = string.find(mountPath,"/",nil,true)
+if pathDiv == nil then 
+    require("VerGL/Vector2")
+else 
+    mountPath = string.sub(mountPath,1,pathDiv)
+    if mountPath == "rom/" then mountPath = "" end
+    require(mountPath.."VerGL/Vector2")
+end
+
 Sprite = {}
 Sprite.__index = Sprite
 
 local id = 0
 
-function Sprite:new(x, y, img)
+function Sprite:new(pos, img)
     local obj = {}
 
-    obj.x = x or 1
-    obj.y = y or 1
+    obj.pos = pos or Vector2:new(0,0)
+    --if getmetatable(pos) ~= getmetatable(Vector2) then error("given position is not a instance of Vector2") end
 
     obj.img = img or {{}}
 
@@ -20,20 +30,15 @@ function Sprite:new(x, y, img)
     return obj
 end
 
-function Sprite:getX()
-    return self.x
+function Sprite:getPos()
+    return self.pos
 end
 
-function Sprite:setX(x)
-    self.x = x or 1
-end
-
-function Sprite:getY()
-    return self.y
-end
-
-function Sprite:setY(y)
-    self.y = y or 1
+function Sprite:setPos(pos)
+    if not pos then error("given position is nil")
+    --elseif getmetatable(pos) ~= getmetatable(Vector2) then error("given position is not a instance of Vector2")
+    end
+    self.pos = pos
 end
 
 function Sprite:getImg()
@@ -48,13 +53,13 @@ function Sprite:blitToBuffer(buffer)
     local width, height = buffer:getWidth(), buffer:getHeight()
     local realX, realY
     for i = 1,#self.img do
-        realX = self.x+i-1
+        realX = self.pos.x+i
 
         --check if the real x coord is even visible
         if realX < 1 then goto skip0
         elseif realX > width then break end
         for j = 1,#self.img[i] do
-            realY = self.y+j-1
+            realY = self.pos.y+j
 
             --check if the real y coord is even visible
             if realY < 1 then goto skip1

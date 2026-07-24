@@ -1,8 +1,8 @@
 local mountPath = shell.getRunningProgram()
 local pathDiv = string.find(mountPath,"/",nil,true)
-if pathDiv == nil then 
+if pathDiv == nil then
     require("VerGL/VerGLBuffer")
-else 
+else
     mountPath = string.sub(mountPath,1,pathDiv)
     if mountPath == "rom/" then mountPath = "" end
     require(mountPath.."VerGL/VerGLBuffer")

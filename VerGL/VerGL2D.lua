@@ -7,6 +7,7 @@ if mountPath == "rom/" then mountPath = "" end
 
 require(mountPath.."VerGL/VerGLWindow")
 require(mountPath.."VerGL/Sprite")
+require(mountPath.."VerGL/Text")
 
 VerGL2D = {}
 VerGL2D.__index = VerGL2D
@@ -29,7 +30,7 @@ function VerGL2D:new1(x,y,width,height,peripheral,normColor,normTxtColor)
     local obj = {}
     
     obj.window = VerGLWindow:new(x,y,width,height,peripheral,normColor,normTxtColor)
-    obj.objects = {{}}
+    obj.objects = {}
 
     setmetatable(obj, self)
     self.__index = self
@@ -93,6 +94,10 @@ function VerGL2D:blitToBuffer()
         elseif type(object.blitToBuffer) ~= "function" then --if the object does not contain a function under the name blitToBuffer we skip this iteration
             table.insert(toBeRemoved,i)
             goto skip0
+        --! can't really use this cause it's for newer lua versions
+        --[[elseif debug.getinfo(object.blitToBuffer,"u").nparams ~= 1 then
+            table.insert(toBeRemoved,i)
+            goto skip0]]
         end
 
         object:blitToBuffer(buffer)

@@ -41,6 +41,10 @@ function VerGLBuffer:getHeight()
     return self.height
 end
 
+function VerGLBuffer:getSize()
+    return self.width, self.height
+end
+
 function VerGLBuffer:getColor()
     return self.color
 end
@@ -107,16 +111,20 @@ function VerGLBuffer:blit(x,y,color,textCol,text)
     if y <= 0 or y > self.height then return end
 
     --set colors from given inputs
-    if color then self.colBuffer[x][y] = color end
+    if color and not text then self.colBuffer[x][y] = color end
     if textCol and not text then self.txtColBuffer[x][y] = textCol end
 
     --blit the text and wrap dynamically
-    --TODO: maybe add like smart wrapping | edit: do that in a separate print method
+    --*old-todo maybe add like smart wrapping | edit: do that in a separate print method | edit: just let the text class do that
     if text then 
         text = tostring(text)
         --quick skip if the text is already just 1 char
         if #text == 1 then
             self.txtBuffer[x][y] = text
+
+            if color then self.colBuffer[x][y] = color end
+            if textCol then self.txtColBuffer[x][y] = textCol end
+    
             return
         end
 
@@ -128,6 +136,8 @@ function VerGLBuffer:blit(x,y,color,textCol,text)
                 if writingY > self.height then return end
             end
             self.txtBuffer[writingX][writingY] = string.sub(text,i,i)
+
+            if color then self.colBuffer[writingX][writingY] = color end
             if textCol then self.txtColBuffer[writingX][writingY] = textCol end --set text color accordingly
 
             writingX = writingX + 1

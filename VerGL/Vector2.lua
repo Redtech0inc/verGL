@@ -125,5 +125,5 @@ function Vector2:new(x,y)
     if type(obj.x) ~= "number" then obj.x = 0 end
     if type(obj.y) ~= "number" then obj.y = 0 end
 
-    return setmetatable(obj, Vector2.metatable)
+    return setmetatable(obj, metatable)
 end

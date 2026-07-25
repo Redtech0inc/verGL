@@ -47,6 +47,10 @@ function VerGLWindow:getHeight()
     return self.buffer:getHeight()
 end
 
+function VerGLWindow:getSize()
+    return self.buffer:getSize()
+end
+
 function VerGLWindow:getX()
     return self.x
 end

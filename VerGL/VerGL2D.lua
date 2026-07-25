@@ -80,11 +80,15 @@ function VerGL2D:getRenderList()
 end
 
 function VerGL2D:blitToBuffer()
+    self.window:getBuffer():refresh() --reset the buffer to default values (normColor,normTxtColor & no text)
+    self:blitToBufferNoRefresh()
+end
+
+function VerGL2D:blitToBufferNoRefresh()
     local object
     local toBeRemoved, itemsRemoved = {}, 0
 
     local buffer = self.window:getBuffer()
-    buffer:refresh() --reset the buffer to default values (normColor,normTxtColor & no text)
     for i=1,#self.objects do
         object = self.objects[i]
 

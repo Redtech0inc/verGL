@@ -27,8 +27,13 @@ end
 function VerGLWindow:new(x, y, width, height, output, color, textColor)
     local obj = {}
 
-    obj.x = x;
-    obj.y = y;
+    if type(x) ~= "number" then obj.x = 1
+    elseif x < 1 then obj.x = 1
+    else obj.x = math.floor(x) end
+
+    if type(y) ~= "number" then obj.y = 1
+    elseif y < 1 then obj.y = 1
+    else obj.y = math.floor(y) end
 
     obj.output = authPeripheral(output) or term;
 
@@ -64,7 +69,7 @@ function VerGLWindow:getBuffer()
 end
 
 function VerGLWindow:setBuffer(buffer)
-    --if buffer.__index ~= VerGLBuffer.__index then error("input is not a buffer") end
+    if getmetatable(buffer) ~= VerGLBuffer then error("input is not a instance of VerGLBuffer") end
     self.buffer = buffer
 end
 

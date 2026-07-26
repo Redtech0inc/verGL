@@ -2,7 +2,7 @@ local metatable
 Vector2 = {
     add = function (self, vec)
         if getmetatable(self) ~= metatable then error("self is not a Vector2") end
-        if getmetatable(vec) ~= metatable then error("other argument is not a Vector2") end
+        if getmetatable(vec) == metatable then error("other argument is not a Vector2") end
 
         return Vector2:new(self.x+vec.x,self.y+vec.y)
     end,
@@ -16,16 +16,30 @@ Vector2 = {
 
     mul = function (self, vec)
         if getmetatable(self) ~= metatable then error("self is not a Vector2") end
-        if getmetatable(vec) ~= metatable then error("other argument is not a Vector2") end
 
-        return Vector2:new(self.x*vec.x,self.y*vec.y)
+        if getmetatable(vec) == metatable then
+            return Vector2:new(self.x*vec.x,self.y*vec.y)
+
+        elseif type(vec) == "number" then
+            return self.x*vec+self.y*vec
+
+        else
+            error("other argument is not a Vector2 or number")
+        end
     end,
 
     div = function (self, vec)
         if getmetatable(self) ~= metatable then error("self is not a Vector2") end
-        if getmetatable(vec) ~= metatable then error("other argument is not a Vector2") end
 
-        return Vector2:new(self.x/vec.x,self.y/vec.y)
+        if getmetatable(vec) == metatable then
+            return Vector2:new(self.x/vec.x,self.y/vec.y)
+
+        elseif type(vec) == "number" then
+            return self.x/vec+self.y/vec
+
+        else
+            error("other argument is not a Vector2 or number")
+        end
     end,
 
     unm = function (self)
@@ -87,6 +101,16 @@ Vector2 = {
         if getmetatable(vec) ~= metatable then error("other argument is not a Vector2") end
 
         return math.sqrt(self:distanceSqr(vec))
+    end,
+
+    floor = function (self)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+        return Vector2:new(math.floor(self.x),math.floor(self.y))
+    end,
+
+    ceil = function (self)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+        return Vector2:new(math.ceil(self.x),math.ceil(self.y))
     end,
 
     copy = function (self)

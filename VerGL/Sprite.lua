@@ -2,10 +2,12 @@ local mountPath = shell.getRunningProgram()
 local pathDiv = string.find(mountPath,"/",nil,true)
 if pathDiv == nil then
     require("VerGL/Vector2")
+    require("VerGL/ColorMatrix")
 else
     mountPath = string.sub(mountPath,1,pathDiv)
     if mountPath == "rom/" then mountPath = "" end
     require(mountPath.."VerGL/Vector2")
+    require(mountPath.."VerGL/ColorMatrix")
 end
 
 Sprite = {}
@@ -13,13 +15,45 @@ Sprite.__index = Sprite
 
 local id = 0
 
+local colorTable = {}
+colorTable["0"] = colors.white
+colorTable["1"] = colors.orange
+colorTable["2"] = colors.magenta
+colorTable["3"] = colors.lightBlue
+colorTable["4"] = colors.yellow
+colorTable["5"] = colors.lime
+colorTable["6"] = colors.pink
+colorTable["7"] = colors.gray
+colorTable["8"] = colors.lightGray
+colorTable["9"] = colors.cyan
+colorTable["a"] = colors.purple
+colorTable["b"] = colors.blue
+colorTable["c"] = colors.brown
+colorTable["d"] = colors.green
+colorTable["e"] = colors.red
+colorTable["f"] = colors.black
+
+local function getColor(letter)
+    local colorOut = colorTable[letter]
+    if colorOut then return colorOut end
+    return nil
+end
+
 function Sprite:new(pos, img)
     local obj = {}
 
-    obj.pos = pos or Vector2:new(0,0)
-    --if getmetatable(pos) ~= getmetatable(Vector2) then error("given position is not a instance of Vector2") end
+    if not pos then
+        obj.pos = Vector2:new(0,0)
+    elseif getmetatable(pos) ~= Vector2.getMetatable() then
+        obj.pos = Vector2:new(0,0)
+    else obj.pos = pos:floor() end
 
-    obj.img = img or {{}}
+    if not img then
+        obj.img = ColorMatrix:new0()
+    elseif getmetatable(img) ~= ColorMatrix then
+        obj.img = ColorMatrix:new0()
+    else obj.img = img end
+    
 
     obj.id = id --identifier to be able to find the object
     obj.type = "sprite"
@@ -37,9 +71,9 @@ end
 
 function Sprite:setPos(pos)
     if not pos then error("given position is nil")
-    --elseif getmetatable(pos) ~= getmetatable(Vector2) then error("given position is not a instance of Vector2")
+    elseif getmetatable(pos) ~= Vector2.getMetatable() then error("given position is not a instance of Vector2")
     end
-    self.pos = pos
+    self.pos = pos:floor()
 end
 
 function Sprite:getImg()
@@ -47,27 +81,85 @@ function Sprite:getImg()
 end
 
 function Sprite:setImg(img)
-    self.img = img or {{}}
+    if not img then error("parsed image is nil")
+    elseif getmetatable(img) ~= ColorMatrix then error("parsed image is not a ColorMatrix") end
+
+    self.img = img
+end
+
+function Sprite:loadImg(src, matrixWidth, matrixHeight)
+    if not fs.exists(src) then error(src.." is not an existing nfp file") end
+
+    if type(matrixWidth) ~= "number" then matrixWidth = 1
+    else matrixWidth = math.floor(matrixWidth) end
+    if type(matrixHeight) ~= "number" then matrixHeight = 1
+    else matrixHeight = math.floor(matrixHeight) end
+
+
+    local reqWidth, reqHeight = 0, 0
+
+    local fileMtx = {}
+
+    --!keep in mind that file MATRIX width becomes height and file MATRIX height becomes width due to output[y][x] = input[x][y]
+    for line in io.lines(src) do
+
+        if #line > reqWidth then reqWidth = #line end --set the minimum width to the length if it is bigger than the previous minimum width
+        reqHeight = reqHeight + 1 --increase minimum hight for every line we encounter
+
+        fileMtx[reqHeight] = {}
+        for i=1,#line do
+            local color = getColor(line:sub(i,i))
+            if color then
+                fileMtx[reqHeight][i] = color
+            end
+        end
+    end
+
+    if #fileMtx == 0 then error("file '"..src.."' is empty") end
+
+    local imgMtx = {}
+
+    for i=1,reqWidth do
+        imgMtx[i] = {}
+        for j=1,reqHeight do
+            imgMtx[i][j] = fileMtx[j][i]
+        end
+    end
+
+    if matrixWidth < reqWidth then matrixWidth = reqWidth end
+    if matrixHeight < reqHeight then matrixHeight = reqHeight end
+
+    self.img = ColorMatrix:new1(imgMtx,matrixWidth,matrixHeight)
 end
 
 function Sprite:blitToBuffer(buffer)
     local width, height = buffer:getSize()
-    local realX, realY
-    for i = 1,#self.img do
+
+    local imgWidth, imgHeight = self.img:getSize()
+    local img = self.img:getMatrix()
+
+    local realX, realY, pixel
+    for i = 1,imgWidth do
 
         realX = self.pos.x+i
         --check if the real x coord is even visible
         if realX < 1 then goto skip0
-        elseif realX > width then break end
+        elseif realX > width then break
+        --make sure that the image even has a column for this coord
+        elseif type(img[i]) ~= "table" then goto skip0 end
 
-        for j = 1,#self.img[i] do
+        for j = 1,imgHeight do
 
             realY = self.pos.y+j
             --check if the real y coord is even visible
             if realY < 1 then goto skip1
             elseif realY > height then break end
 
-            buffer:blit(realX,realY,self.img[i][j],nil," ") --set background color for the pixel at the right x and y
+            --make sure that only parts that have a pixel color get overridden
+            pixel = img[i][j]
+            if type(pixel) == "number" then
+                buffer:blit(realX,realY,pixel,nil," ") --set background color for the pixel at the right x and y
+            end
             ::skip1::
         end
         ::skip0::
@@ -75,6 +167,6 @@ function Sprite:blitToBuffer(buffer)
 end
 
 function Sprite:__eq(other)
-    if getmetatable(other) ~= Sprite.__index then return false end
+    if getmetatable(other) ~= Sprite then return false end
     return (self.id == other.id) and (other.type == "sprite")
 end

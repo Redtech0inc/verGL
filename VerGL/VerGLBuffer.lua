@@ -4,11 +4,13 @@ VerGLBuffer.__index = VerGLBuffer
 function VerGLBuffer:new(width,height,color,textColor)
     local obj = {}
 
-    obj.width = width or 5
-    obj.height = height or 5
+    if type(width) ~= "number" then obj.width = 5
+    elseif width < 5 then obj.width = 5
+    else obj.width = math.floor(width) end
 
-    if obj.width < 5 then obj.width = 5 end
-    if obj.height < 5 then obj.height = 5 end
+    if type(height) ~= "number" then obj.height = 5
+    elseif height < 5 then obj.height = 5
+    else obj.height = math.floor(height) end
 
     obj.color = color or colors.black
     obj.textColor = textColor or colors.white
@@ -81,8 +83,8 @@ end
 function VerGLBuffer:setChar1(x,y,char)
     char = string.sub(tostring(char),1,1)
 
-    if x <= 0 or x > self.width then return end
-    if y <= 0 or y > self.height then return end
+    if x < 1 or x > self.width then return end
+    if y < 1 or y > self.height then return end
 
     self.txtBuffer[x][y] = char
 end
@@ -107,8 +109,8 @@ end
 
 function VerGLBuffer:blit(x,y,color,textCol,text)
     --check if the coords are in the buffer
-    if x <= 0 or x > self.width then return end
-    if y <= 0 or y > self.height then return end
+    if x < 1 or x > self.width then return end
+    if y < 1 or y > self.height then return end
 
     --set colors from given inputs
     if color and not text then self.colBuffer[x][y] = color end
@@ -124,7 +126,7 @@ function VerGLBuffer:blit(x,y,color,textCol,text)
 
             if color then self.colBuffer[x][y] = color end
             if textCol then self.txtColBuffer[x][y] = textCol end
-    
+
             return
         end
 

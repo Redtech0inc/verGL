@@ -13,55 +13,193 @@ Text.__index = Text
 
 local id = 0
 
-local function wrapText(text,x,width)
-    x = x or term.getCursorPos()
-    width = width or term.getSize()
-    width = width- (x - 1)
+local colorTable = {}
+colorTable["0"] = colors.white
+colorTable["1"] = colors.orange
+colorTable["2"] = colors.magenta
+colorTable["3"] = colors.lightBlue
+colorTable["4"] = colors.yellow
+colorTable["5"] = colors.lime
+colorTable["6"] = colors.pink
+colorTable["7"] = colors.gray
+colorTable["8"] = colors.lightGray
+colorTable["9"] = colors.cyan
+colorTable["a"] = colors.purple
+colorTable["b"] = colors.blue
+colorTable["c"] = colors.brown
+colorTable["d"] = colors.green
+colorTable["e"] = colors.red
+colorTable["f"] = colors.black
+colorTable["r"] = true
 
-    text = tostring(text)
-    local textTable = {}
-    local line = ""
-    for rawLine in text:gmatch("([^\n]*)\n?") do
-        local words = {}
-        for word in rawLine:gmatch("%S+") do
-            table.insert(words, word)
+local function getColor(letter)
+    local colorOut = colorTable[letter]
+    if colorOut then return colorOut end
+    return nil
+end
+
+local TOKEN_TEXT  = 0
+local TOKEN_FG    = 1
+local TOKEN_BG    = 2
+local TOKEN_RESET_FG = 3
+local TOKEN_RESET_BG = 4
+local TOKEN_NEWLINE = 5
+
+local function parseText(text)
+
+    local tokens = {}
+    local buffer = ""
+
+    local function flushBuffer()
+        if #buffer > 0 then
+            table.insert(tokens,{TOKEN_TEXT,buffer})
+            buffer = ""
         end
-        local i = 1
-        while i <= #words do
-            local word = words[i]
-            if #word > width then
-                if #line > 0 then
-                    table.insert(textTable, line)
-                    line = ""
+    end
+
+    local i = 1
+
+    while i <= #text do
+
+        local c = text:sub(i,i)
+
+        if c == "\n" then
+            flushBuffer()
+            table.insert(tokens,{TOKEN_NEWLINE})
+        elseif c == "$" or c == "&" then
+
+            local nextChar = text:sub(i+1,i+1)
+            local color = getColor(nextChar)
+
+            if color then
+                flushBuffer()
+
+                if c == "$" then
+                    if nextChar == "r" then table.insert(tokens,{TOKEN_RESET_FG})
+                    else table.insert(tokens,{TOKEN_FG,color})
+                    end
+                else
+                    if nextChar == "r" then table.insert(tokens,{TOKEN_RESET_BG})
+                    else table.insert(tokens,{TOKEN_BG,color})
+                    end
                 end
-                while #word > width do
-                    table.insert(textTable, word:sub(1, width))
-                    word = word:sub(width + 1)
-                end
-                line = word
-            elseif #line + #word + (line == "" and 0 or 1) > width then
-                table.insert(textTable, line)
-                line = word
+
+                i = i + 1
+
             else
-                line = (#line > 0) and (line .. " " .. word) or word
+                buffer = buffer .. c
             end
-            i = i + 1
+
+        else
+            buffer = buffer .. c
         end
-        if #line > 0 then
-            table.insert(textTable, line)
-            line = ""
+
+        i=i+1
+    end
+
+    flushBuffer()
+
+    return tokens
+end
+
+local function wrapTokens(tokens,width)
+    local lines = {}
+    local line = {}
+    local lineWidth = 0
+    local active = {}
+
+    local function newLine()
+        table.insert(lines,line)
+
+        line = {}
+        lineWidth = 0
+
+        -- restore active formatting
+        for _,token in ipairs(active) do
+            table.insert(line,token)
         end
     end
+
+    local function addToken(token)
+        table.insert(line,token)
+    end
+
+    for _,token in ipairs(tokens) do
+
+        if token[1] == TOKEN_FG or token[1] == TOKEN_BG then
+            addToken(token)
+            table.insert(active,token)
+
+        elseif token[1] == TOKEN_RESET_FG then
+            addToken(token)
+
+            for i=#active,1,-1 do
+                if active[i][1] == TOKEN_FG then
+                    table.remove(active,i)
+                end
+            end
+
+        elseif token[1] == TOKEN_RESET_BG then
+            addToken(token)
+
+            for i=#active,1,-1 do
+                if active[i][1] == TOKEN_BG then
+                    table.remove(active,i)
+                end
+            end
+        elseif token[1] == TOKEN_NEWLINE then
+            newLine()
+
+        elseif token[1] == TOKEN_TEXT then
+            local text = token[2]
+
+            -- keep spaces attached to words
+            for part in text:gmatch("%s*%S+%s*") do
+
+                local partLength = #part
+
+                -- split words longer than the available width
+                while partLength > width do
+
+                    local chunk = part:sub(1,width-lineWidth)
+
+                    if #chunk > 0 then
+                        addToken({TOKEN_TEXT,chunk})
+                    end
+
+                    part = part:sub(#chunk+1)
+
+                    newLine()
+
+                    partLength = #part
+                end
+
+
+                if #part > 0 then
+                    -- move whole word to next line if needed
+                    if lineWidth + partLength > width then
+                        newLine()
+                    end
+
+                    addToken({TOKEN_TEXT,part})
+                    lineWidth = lineWidth + partLength
+                end
+            end
+        end
+    end
+
     if #line > 0 then
-        table.insert(textTable, line)
+        table.insert(lines,line)
     end
-    return textTable
+
+    return lines
 end
 
 function Text:new(pos,text,wrapped,maxWidth)
     local obj = {}
 
     obj.pos = pos or Vector2:new(0,0)
+    obj.pos = obj.pos:floor()
 
     obj.text = tostring(text)
 
@@ -73,7 +211,7 @@ function Text:new(pos,text,wrapped,maxWidth)
         if obj.maxWidth < 3 then obj.maxWidth = 3 end
     end
 
-    self.wrappedText = nil
+    obj.wrappedText = nil
 
     obj.id = id --identifier to be able to find the object
     obj.type = "text"
@@ -91,10 +229,10 @@ end
 
 function Text:setPos(pos)
     if not pos then error("given position is nil")
-    --elseif getmetatable(pos) ~= getmetatable(Vector2) then error("given position is not a instance of Vector2")
+    elseif getmetatable(pos) ~= Vector2.getMetatable() then error("given position is not a instance of Vector2")
     end
-    self.pos = pos
-    if self.wrapped then self.wrappedText = nil end
+    self.pos = pos:floor()
+    self.wrappedText = nil
 end
 
 function Text:getText()
@@ -104,11 +242,11 @@ end
 function Text:setText(text)
     self.text = tostring(text)
 
-    if not self.wrapped then self.wrappedText = {self.text}
-    else self.wrappedText = nil end
+    self.wrappedText = nil
 end
 
-function Text:getWrappedText(width)
+--todo: fix this
+--[[function Text:getWrappedText(width)
     local output
     if self.wrapped then
         output = wrapText(self.text, self.pos.x+1,width)
@@ -116,7 +254,7 @@ function Text:getWrappedText(width)
         output = self.wrappedText --in this case the text is already wrapped as 1 line
     end
     return output
-end
+end]]
 
 function Text:isWrapped()
     return self.wrapped
@@ -127,27 +265,78 @@ function Text:setWrapped(wrapped)
 end
 
 function Text:blitToBuffer(buffer)
-    local width, height = buffer:getSize()
-    if not self.wrappedText then
-        local usedWidth = width
+    local width,height = buffer:getSize()
 
-        --use self.maxWidth if specified as number and smaller than the screen width for wrapping
-        if type(self.maxWidth) == "number" then
-            if self.maxWidth < width then usedWidth = self.maxWidth end
+    -- account for text position
+    local usedWidth = width - self.pos.x
+
+    if type(self.maxWidth) == "number" and self.maxWidth < usedWidth then
+        usedWidth = self.maxWidth
+    end
+
+    if usedWidth < 1 then return end
+
+    if not self.wrappedText then
+        local tokens = parseText(self.text)
+
+        if self.wrapped then
+            self.wrappedText = wrapTokens(tokens, usedWidth)
+        else
+            self.wrappedText = {tokens}
+        end
+    end
+
+    local y=self.pos.y+1
+
+    for _,line in ipairs(self.wrappedText) do
+
+        if y > height then
+            break
         end
 
-        self.wrappedText = wrapText(self.text, self.pos.x+1,usedWidth) --add 1 to x so it is screen coords
+        local x=self.pos.x+1
+        local fg=nil
+        local bg=nil
+
+        for _,token in ipairs(line) do
+            if token[1]==TOKEN_TEXT then
+
+                local str=token[2]
+
+                for i=1,#str do
+                    if x > width then
+                        break
+                    end
+
+                    buffer:blit(
+                        x,
+                        y,
+                        bg,
+                        fg,
+                        str:sub(i,i)
+                    )
+
+                    x=x+1
+                end
+
+            elseif token[1]==TOKEN_FG then
+                fg=token[2]
+
+            elseif token[1]==TOKEN_BG then
+                bg=token[2]
+
+            elseif token[1]==TOKEN_RESET_FG then
+                fg=nil
+            elseif token[1]==TOKEN_RESET_BG then
+                bg=nil
+            end
+        end
+
+        y=y+1
     end
+end
 
-    local realY
-    for relY = 1,#self.wrappedText do
-
-        realY = self.pos.y+relY
-        if realY < 1 then goto skip0
-        elseif realY > height then goto skip0 end
-
-        buffer:blit(self.pos.x+1,realY,nil,nil,self.wrappedText[realY]) --TODO: add color formatting
-
-        ::skip0::
-    end
+function Text:__eq(other)
+    if getmetatable(other) ~= Text then return false end
+    return (self.id == other.id) and (other.type == "text")
 end

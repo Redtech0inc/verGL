@@ -73,6 +73,10 @@ function VerGLWindow:setBuffer(buffer)
     self.buffer = buffer
 end
 
+function VerGLWindow:toVerGLCoords(xIn,yIn)
+    return xIn-self.x, yIn-self.y
+end
+
 function VerGLWindow:refreshBuffer()
     self.buffer:refresh()
 end

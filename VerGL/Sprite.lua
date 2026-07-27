@@ -1,12 +1,12 @@
 local mountPath = shell.getRunningProgram()
 local pathDiv = string.find(mountPath,"/",nil,true)
 if pathDiv == nil then
-    require("VerGL/Vector2")
+    require("VerGL/CollisionShape")
     require("VerGL/ColorMatrix")
 else
     mountPath = string.sub(mountPath,1,pathDiv)
     if mountPath == "rom/" then mountPath = "" end
-    require(mountPath.."VerGL/Vector2")
+    require(mountPath.."VerGL/CollisionShape")
     require(mountPath.."VerGL/ColorMatrix")
 end
 
@@ -66,7 +66,7 @@ function Sprite:new(pos, img)
 end
 
 function Sprite:getPos()
-    return self.pos
+    return self.pos:copy()
 end
 
 function Sprite:setPos(pos)

@@ -1,11 +1,11 @@
 local mountPath = shell.getRunningProgram()
 local pathDiv = string.find(mountPath,"/",nil,true)
 if pathDiv == nil then
-    require("VerGL/Vector2")
+    require("VerGL/CollisionShape")
 else
     mountPath = string.sub(mountPath,1,pathDiv)
     if mountPath == "rom/" then mountPath = "" end
-    require(mountPath.."VerGL/Vector2")
+    require(mountPath.."VerGL/CollisionShape")
 end
 
 Text = {}
@@ -224,7 +224,7 @@ function Text:new(pos,text,wrapped,maxWidth)
 end
 
 function Text:getPos()
-    return self.pos
+    return self.pos:copy()
 end
 
 function Text:setPos(pos)

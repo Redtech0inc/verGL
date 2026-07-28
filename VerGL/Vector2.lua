@@ -2,16 +2,22 @@ local metatable
 Vector2 = {
     add = function (self, vec)
         if getmetatable(self) ~= metatable then error("self is not a Vector2") end
-        if getmetatable(vec) == metatable then error("other argument is not a Vector2") end
-
-        return Vector2:new(self.x+vec.x,self.y+vec.y)
+        if getmetatable(vec) == metatable then
+            return Vector2:new(self.x+vec.x,self.y+vec.y)
+        elseif type(vec) == "number" then
+            return Vector2:new(self.x+vec,self.y+vec)
+        else error("other argument is not a Vector2 or number") end
     end,
 
     sub = function (self, vec)
         if getmetatable(self) ~= metatable then error("self is not a Vector2") end
-        if getmetatable(vec) ~= metatable then error("other argument is not a Vector2") end
+        if getmetatable(vec) == metatable then
+            return Vector2:new(self.x-vec.x,self.y-vec.y)
 
-        return Vector2:new(self.x-vec.x,self.y-vec.y)
+        elseif type(vec) == "number" then
+            return Vector2:new(self.x-vec,self.y-vec)
+
+        else error("other argument is not a Vector2 or number") end
     end,
 
     mul = function (self, vec)
@@ -21,11 +27,9 @@ Vector2 = {
             return Vector2:new(self.x*vec.x,self.y*vec.y)
 
         elseif type(vec) == "number" then
-            return self.x*vec+self.y*vec
+            return Vector2:new(self.x*vec,self.y*vec)
 
-        else
-            error("other argument is not a Vector2 or number")
-        end
+        else error("other argument is not a Vector2 or number") end
     end,
 
     div = function (self, vec)
@@ -35,7 +39,7 @@ Vector2 = {
             return Vector2:new(self.x/vec.x,self.y/vec.y)
 
         elseif type(vec) == "number" then
-            return self.x/vec+self.y/vec
+            return Vector2:new(self.x/vec,self.y/vec)
 
         else
             error("other argument is not a Vector2 or number")
@@ -78,7 +82,12 @@ Vector2 = {
     normalize = function(self)
         if getmetatable(self) ~= metatable then error("self is not a Vector2") end
 
-        return self:mul(1 / self:length())
+        local len = self:length()
+        if len == 0 then
+            return Vector2:new(0,0)
+        end
+
+        return self:mul(1 / len)
     end,
 
     dot = function (self, vec)
@@ -86,6 +95,13 @@ Vector2 = {
         if getmetatable(vec) ~= metatable then error("other argument is not a Vector2") end
 
         return self.x * vec.x + self.y * vec.y
+    end,
+
+    cross = function (self, vec)
+        if getmetatable(self) ~= metatable then error("self is not a Vector2") end
+        if getmetatable(vec) ~= metatable then error("other argument is not a Vector2") end
+
+        return self.x*vec.y - self.y*vec.x
     end,
 
     distanceSqr = function (self, vec)

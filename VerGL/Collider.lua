@@ -35,10 +35,9 @@ local function isValidCollider(col)
 end
 
 function Collider:new3D(top,bottom)
-    --TODO: make a custom Vector3 to complete lua's default vector's math
-    --[[if not validateObj(top,Vector2.getMetatable()) then error("vec0 is not a Vector2 object")
-    elseif not validateObj(bottom,Vector2.getMetatable()) then error("vec1 is not a Vector2 object")
-    end]]
+    if not validateObj(top,Vector3.getMetatable()) then error("vec0 is not a Vector2 object")
+    elseif not validateObj(bottom,Vector3.getMetatable()) then error("vec1 is not a Vector2 object")
+    end
 
     if top.x > bottom.x then error("top x is bigger than bottom x")
     elseif top.y > bottom.y then error("top y is bigger than bottom y")
@@ -75,8 +74,6 @@ function Collider:new2D(top,bottom)
 end
 
 function Collider:isCollidingWithPoint(vector)
-    --TODO: make a custom Vector3 to complete lua's default vector's math
-    --if not validateObj(vector,Vector2.getMetatable()) then error("vector is not a Vector2 object") end
     if
         self.top.x > vector.x or
         self.top.y > vector.y or
@@ -96,26 +93,18 @@ function Collider:isCollidingWithPoint(vector)
     return true --is inside of bounding box
 end
 
---TODO: need that custom Vector3 for this method
---[[function Collider2D:computeOverlap(collider)
-    if isValidCollider(collider) then
-        local overlapX = math.min(self.bottom.x, collider.bottom.x) - math.max(self.top.x, collider.top.x)
-        local overlapY = math.min(self.bottom.y, collider.bottom.y) - math.max(self.top.y, collider.top.y)
+function Collider:computeOverlap(collider)
+    if not isValidCollider(collider) then error("provided collider cannot collide") end
 
-        return Vector3:new(overlapX, overlapY, 0)
-    elseif isValidColliderExtension(collider) then
-        local overlapX = math.min(self.bottom.x, collider.bottom.x) - math.max(self.top.x, collider.top.x)
-        local overlapY = math.min(self.bottom.y, collider.bottom.y) - math.max(self.top.y, collider.top.y)
-        local overlapZ = math.min(self.bottom.z, collider.bottom.z) - math.max(self.top.z, collider.top.z)
+    local overlapX = math.min(self.bottom.x, collider.bottom.x) - math.max(self.top.x, collider.top.x)
+    local overlapY = math.min(self.bottom.y, collider.bottom.y) - math.max(self.top.y, collider.top.y)
+    local overlapZ = math.min(self.bottom.z, collider.bottom.z) - math.max(self.top.z, collider.top.z)
 
-        return Vector3:new(overlapX, overlapY, overlapZ)
-    else
-        error("provided collider cannot collide in 2D or 3D")
-    end
-end]]
+    return Vector3:new(overlapX, overlapY, overlapZ)
+end
 
 function Collider:isCollidingWithCollider(collider)
-    if not isValidCollider(collider) then error("given collider cannot collider in 2D or 3D") end
+    if not isValidCollider(collider) then error("given collider cannot collide") end
     if
         self.bottom.x < collider.top.x or
         self.bottom.y < collider.top.y or

@@ -53,10 +53,12 @@ function Sprite:new(pos, img)
     elseif getmetatable(img) ~= ColorMatrix then
         obj.img = ColorMatrix:new0()
     else obj.img = img end
-    
+
 
     obj.id = id --identifier to be able to find the object
     obj.type = "sprite"
+
+    obj.nativeCollision = CollisionShape:new()
 
     id = id + 1
 
@@ -74,6 +76,7 @@ function Sprite:setPos(pos)
     elseif getmetatable(pos) ~= Vector2.getMetatable() then error("given position is not a instance of Vector2")
     end
     self.pos = pos:floor()
+    self.nativeCollision:setPos(self.pos)
 end
 
 function Sprite:getImg()
@@ -130,6 +133,22 @@ function Sprite:loadImg(src, matrixWidth, matrixHeight)
     if matrixHeight < reqHeight then matrixHeight = reqHeight end
 
     self.img = ColorMatrix:new1(imgMtx,matrixWidth,matrixHeight)
+end
+
+function Sprite:getNativeCollisionShape()
+    return self.nativeCollision
+end
+
+function Sprite:isCollidingWithPoint(vector)
+    return self.nativeCollision:isCollidingWithPoint(vector)
+end
+
+function Sprite:isCollidingWithCollider(collider)
+    return self.nativeCollision:isCollidingWithCollider(collider)
+end
+
+function Sprite:isCollidingWithCollisionShape(shape)
+    return self.nativeCollision:isCollidingWithCollisionShape(shape)
 end
 
 function Sprite:blitToBuffer(buffer)

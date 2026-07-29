@@ -34,9 +34,10 @@ local function isValidCollider(col)
     return true
 end
 
-function Collider:new3D(top,bottom)
-    if not validateObj(top,Vector3.getMetatable()) then error("vec0 is not a Vector2 object")
-    elseif not validateObj(bottom,Vector3.getMetatable()) then error("vec1 is not a Vector2 object")
+function Collider:new3D(refPos,top,bottom)
+    if not validateObj(refPos,Vector3.getMetatable()) then error("refPos is not a Vector3 object")
+    elseif not validateObj(top,Vector3.getMetatable()) then error("top is not a Vector3 object")
+    elseif not validateObj(bottom,Vector3.getMetatable()) then error("bottom is not a Vector3 object")
     end
 
     if top.x > bottom.x then error("top x is bigger than bottom x")
@@ -46,17 +47,19 @@ function Collider:new3D(top,bottom)
 
     local obj = {}
 
-    obj.top = top
-    obj.bottom = bottom
+    obj.refPos = refPos:copy()
+    obj.top = top:copy()
+    obj.bottom = bottom:copy()
 
     setmetatable(obj, self)
     self.__index = self
     return obj
 end
 
-function Collider:new2D(top,bottom)
-    if not validateObj(top,Vector2.getMetatable()) then error("vec0 is not a Vector2 object")
-    elseif not validateObj(bottom,Vector2.getMetatable()) then error("vec1 is not a Vector2 object")
+function Collider:new2D(refPos,top,bottom)
+    if not validateObj(top,Vector2.getMetatable()) then error("refPos is not a Vector2 object")
+    elseif not validateObj(top,Vector2.getMetatable()) then error("top is not a Vector2 object")
+    elseif not validateObj(bottom,Vector2.getMetatable()) then error("bottom is not a Vector2 object")
     end
 
     if top.x > bottom.x then error("top x is bigger than bottom x")
@@ -65,27 +68,70 @@ function Collider:new2D(top,bottom)
 
     local obj = {}
 
+    obj.refPos = Vector3:new(refPos.x,refPos.y,0)
     obj.top = Vector3:new(top.x,top.y,0)
     obj.bottom = Vector3:new(bottom.x,bottom.y,0)
+
+    obj.refTop = refPos+top --calculate where the top would be in VerGL coords
+    obj.refBottom = refPos+bottom --calculate where the bottom would be in VerGL coords
 
     setmetatable(obj, self)
     self.__index = self
     return obj
 end
 
+function Collider:setRefPos(pos)
+    if type(pos) ~= "table" then error("vector is not an object")
+    elseif type(pos.x) ~= "number" or type(pos.y) ~= "number" then error("vector.x and/or vector.y are not numbers")
+    end
+
+    if type(pos.z) == "number" then
+        self.refPos = pos:copy()
+    else
+        self.refPos = Vector3:new(pos.x,pos.y,0)
+    end
+
+    self.refTop = self.refPos+self.top
+    self.refBottom = self.refPos+self.bottom
+end
+
+function Collider:getRefPos()
+    return self.refPos:copy()
+end
+
+function Collider:getTop()
+    return self.top:copy()
+end
+
+function Collider:getBottom()
+    return self.bottom:copy()
+end
+
+function Collider:getScreenTop()
+    return self.refTop:copy()
+end
+
+function Collider:getScreenBottom()
+    return self.refBottom:copy()
+end
+
 function Collider:isCollidingWithPoint(vector)
+    if type(vector) ~= "table" then error("vector is not an object")
+    elseif type(vector.x) ~= "number" or type(vector.y) ~= "number" then error("vector.x and/or vector.y are not numbers")
+    end
+
     if
-        self.top.x > vector.x or
-        self.top.y > vector.y or
-        self.bottom.x < vector.x or
-        self.bottom.y < vector.y
+        self.refTop.x > vector.x or
+        self.refTop.y > vector.y or
+        self.refBottom.x < vector.x or
+        self.refBottom.y < vector.y
     then
         return false --outside of bounding box
     end
     if type(vector.z) == "number" then
         if
-            self.top.z > vector.z or
-            self.bottom.z < vector.z
+            self.refTop.z > vector.z or
+            self.refBottom.z < vector.z
         then
             return false
         end
@@ -94,24 +140,31 @@ function Collider:isCollidingWithPoint(vector)
 end
 
 function Collider:computeOverlap(collider)
-    if not isValidCollider(collider) then error("provided collider cannot collide") end
+    if not validateObj(collider,Collider) then error("provided collider cannot collide") end
 
-    local overlapX = math.min(self.bottom.x, collider.bottom.x) - math.max(self.top.x, collider.top.x)
-    local overlapY = math.min(self.bottom.y, collider.bottom.y) - math.max(self.top.y, collider.top.y)
-    local overlapZ = math.min(self.bottom.z, collider.bottom.z) - math.max(self.top.z, collider.top.z)
+    local colliderTop = collider:getScreenTop()
+    local colliderBottom = collider:getScreenBottom()
+
+    local overlapX = math.min(self.refBottom.x, colliderBottom.x) - math.max(self.refTop.x, colliderTop.x)
+    local overlapY = math.min(self.refBottom.y, colliderBottom.y) - math.max(self.refTop.y, colliderTop.y)
+    local overlapZ = math.min(self.refBottom.z, colliderBottom.z) - math.max(self.refTop.z, colliderTop.z)
 
     return Vector3:new(overlapX, overlapY, overlapZ)
 end
 
 function Collider:isCollidingWithCollider(collider)
-    if not isValidCollider(collider) then error("given collider cannot collide") end
+    if not validateObj(collider,Collider) then error("given collider cannot collide") end
+
+    local colliderTop = collider:getScreenTop()
+    local colliderBottom = collider:getScreenBottom()
+
     if
-        self.bottom.x < collider.top.x or
-        self.bottom.y < collider.top.y or
-        self.bottom.z < collider.top.z or
-        self.top.x > collider.bottom.x or
-        self.top.y > collider.bottom.y or
-        self.top.z > collider.bottom.z
+        self.refBottom.x < colliderTop.x or
+        self.refBottom.y < colliderTop.y or
+        self.refBottom.z < colliderTop.z or
+        self.refTop.x > colliderBottom.x or
+        self.refTop.y > colliderBottom.y or
+        self.refTop.z > colliderBottom.z
     then
         return false --outside of bounding box
     end
@@ -120,7 +173,7 @@ function Collider:isCollidingWithCollider(collider)
 end
 
 function Collider:__eq(other)
-    if not isValidCollider(other) then return false end
+    if not validateObj(other,Collider) then return false end
     if self.top == other.top and self.bottom == other.bottom then
         return true
     end

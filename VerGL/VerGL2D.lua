@@ -138,7 +138,7 @@ function VerGL2D:getRenderList()
 end
 
 function VerGL2D:toVerGLCoords0(vec)
-    if not validateObj then error("given object is not a vector") end
+    if not validateObj(vec,Vector2.getMetatable()) then error("given object is not a vector") end
 
     local x,y = self.window:toVerGLCoords(vec.x, vec.y)
     return Vector2:new(x,y)
@@ -170,13 +170,30 @@ function VerGL2D:blitToBufferNoRefresh()
     for i=1,self.maxPriority do
         object = self.objects[i]
 
-        renderIndex = i
-        xpcall(
-            object.blitToBuffer,
-            handleError,
-            object,
-            buffer
-        )
+        if object then
+            renderIndex = i
+            xpcall(
+                object.blitToBuffer,
+                handleError,
+                object,
+                buffer
+            )
+        end
+    end
+    for i=#toBeRemoved,1,-1 do
+        local pos = toBeRemoved[i]
+        self.objects[pos] = nil
+
+        if pos >= self.maxPriority then
+            local newMaxPriority = 0
+            for j=1,#self.objects do
+                if object then
+                    newMaxPriority = j
+                end
+            end
+
+            self.maxPriority = newMaxPriority
+        end
     end
 end
 

@@ -17,6 +17,15 @@ local function validateCollider(col)
     elseif type(col.isCollidingWithPoint) ~= "function" then return false
     elseif type(col.isCollidingWithCollider) ~= "function" then return false
     end
+    return true
+end
+
+local function validateObj(obj,metatable)
+    if not obj then return false
+    elseif type(obj) ~= "table" then return false
+    elseif getmetatable(obj) ~= metatable then return false
+    end
+    return true
 end
 
 function CollisionShape:new()
@@ -30,7 +39,7 @@ function CollisionShape:new()
 end
 
 function CollisionShape:addCollider(collider)
-    if not validateCollider(collider) then error("parsed object is not a valid collider") end
+    if not validateObj(collider,Collider) then error("parsed object is not a valid collider") end
 
     table.insert(self.colliders,collider)
     return #self.colliders
@@ -41,5 +50,40 @@ function CollisionShape:removeCollider(index)
     elseif table.remove(self.colliders,index) then return true
     end
 
+    return false
+end
+
+function CollisionShape:setPos(pos)
+    for i=1,#self.colliders do
+        self.colliders[i]:setRefPos(pos)
+    end
+end
+
+function CollisionShape:isCollidingWithPoint(vector)
+    local output
+    for i=1,#self.colliders do
+        output = self.colliders[i]:isCollidingWithPoint(vector)
+        if output then return true end
+    end
+    return false
+end
+
+function CollisionShape:isCollidingWithCollider(collider)
+    local output
+    for i=1,#self.colliders do
+        output = self.colliders[i]:isCollidingWithCollider(collider)
+        if output then return true end
+    end
+    return false
+end
+
+function CollisionShape:isCollidingWithCollisionShape(shape)
+    if not validateObj(shape,CollisionShape) then error("shape is not a CollisionShape object") end
+
+    local output
+    for i=1,#self.colliders do
+        output = shape:isCollidingWithCollider(self.colliders[i])
+        if output then return true end
+    end
     return false
 end

@@ -216,6 +216,8 @@ function Text:new(pos,text,wrapped,maxWidth)
     obj.id = id --identifier to be able to find the object
     obj.type = "text"
 
+    obj.nativeCollision = CollisionShape:new()
+
     id = id + 1
 
     setmetatable(obj, self)
@@ -232,6 +234,8 @@ function Text:setPos(pos)
     elseif getmetatable(pos) ~= Vector2.getMetatable() then error("given position is not a instance of Vector2")
     end
     self.pos = pos:floor()
+    self.nativeCollision:setPos(self.pos)
+
     self.wrappedText = nil
 end
 
@@ -262,6 +266,22 @@ end
 
 function Text:setWrapped(wrapped)
     self.wrapped = wrapped
+end
+
+function Text:getNativeCollisionShape()
+    return self.nativeCollision
+end
+
+function Text:isCollidingWithPoint(vector)
+    return self.nativeCollision:isCollidingWithPoint(vector)
+end
+
+function Text:isCollidingWithCollider(collider)
+    return self.nativeCollision:isCollidingWithCollider(collider)
+end
+
+function Text:isCollidingWithCollisionShape(shape)
+    return self.nativeCollision:isCollidingWithCollisionShape(shape)
 end
 
 function Text:blitToBuffer(buffer)

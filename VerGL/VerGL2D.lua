@@ -20,7 +20,7 @@ end
 local function validateRenderable(object,logPrefix,log)
     if not object then return false
     elseif type(object) ~= "table" then
-        table.insert(log,logPrefix..": parsed object is nil")
+        table.insert(log,logPrefix..": parsed object is not a object")
         return false
     elseif type(object.blitToBuffer) ~= "function" then
         table.insert(log,logPrefix..": parsed object does not contain a blitToBuffer function")

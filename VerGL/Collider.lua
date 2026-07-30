@@ -51,13 +51,16 @@ function Collider:new3D(refPos,top,bottom)
     obj.top = top:copy()
     obj.bottom = bottom:copy()
 
+    obj.refTop = obj.refPos+obj.top --calculate where the top would be in VerGL coords
+    obj.refBottom = obj.refPos+obj.bottom --calculate where the bottom would be in VerGL coords
+
     setmetatable(obj, self)
     self.__index = self
     return obj
 end
 
 function Collider:new2D(refPos,top,bottom)
-    if not validateObj(top,Vector2.getMetatable()) then error("refPos is not a Vector2 object")
+    if not validateObj(refPos,Vector2.getMetatable()) then error("refPos is not a Vector2 object")
     elseif not validateObj(top,Vector2.getMetatable()) then error("top is not a Vector2 object")
     elseif not validateObj(bottom,Vector2.getMetatable()) then error("bottom is not a Vector2 object")
     end
@@ -72,8 +75,8 @@ function Collider:new2D(refPos,top,bottom)
     obj.top = Vector3:new(top.x,top.y,0)
     obj.bottom = Vector3:new(bottom.x,bottom.y,0)
 
-    obj.refTop = refPos+top --calculate where the top would be in VerGL coords
-    obj.refBottom = refPos+bottom --calculate where the bottom would be in VerGL coords
+    obj.refTop = obj.refPos+obj.top --calculate where the top would be in VerGL coords
+    obj.refBottom = obj.refPos+obj.bottom --calculate where the bottom would be in VerGL coords
 
     setmetatable(obj, self)
     self.__index = self
@@ -157,6 +160,7 @@ function Collider:isCollidingWithCollider(collider)
 
     local colliderTop = collider:getScreenTop()
     local colliderBottom = collider:getScreenBottom()
+    --print(self.refTop,self.refBottom,colliderTop,colliderBottom)
 
     if
         self.refBottom.x < colliderTop.x or

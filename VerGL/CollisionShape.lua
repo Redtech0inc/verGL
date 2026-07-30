@@ -53,6 +53,10 @@ function CollisionShape:removeCollider(index)
     return false
 end
 
+function CollisionShape:clear()
+    self.colliders = {}
+end
+
 function CollisionShape:setPos(pos)
     for i=1,#self.colliders do
         self.colliders[i]:setRefPos(pos)

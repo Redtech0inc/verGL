@@ -1,6 +1,25 @@
 ColorMatrix = {}
 ColorMatrix.__index = ColorMatrix
 
+local function copyMatrix(input,width,height)
+    local output = {}
+
+    local subTable
+    for i=1,width do
+        subTable = input[i]
+
+        if type(subTable) == "table" then
+            output[i] = {}
+
+            for j=1,height do
+
+                output[i][j] = subTable[j]
+            end
+        end
+    end
+    return output
+end
+
 function ColorMatrix:new0()
     return ColorMatrix:new1({{}},0,0)
 end
@@ -21,22 +40,7 @@ function ColorMatrix:new1(matrix,width,height)
     obj.width = width
     obj.height = height
 
-    obj.mtx = {}
-
-    local subTable
-    for i = 1,obj.width do
-        subTable = matrix[i]
-        if type(subTable) == "table" then
-
-            if type(obj.mtx[i]) ~= "table" then
-                obj.mtx[i] = {}
-            end
-
-            for j = 1,obj.height do
-                obj.mtx[i][j] = matrix[i][j]
-            end
-        end
-    end
+    obj.mtx = copyMatrix(matrix,obj.width,obj.height)
 
     setmetatable(obj, self)
     self.__index = self
@@ -48,22 +52,7 @@ function ColorMatrix:setMatrix0(mtx)
 
     if type(mtx) ~= "table" then error("parsed argument is not a table") end
 
-    self.mtx = {}
-
-    local subTable
-    for i = 1,self.width do
-        subTable = mtx[i]
-        if type(subTable) == "table" then
-
-            if type(self.mtx[i]) ~= "table" then
-                self.mtx[i] = {}
-            end
-
-            for j = 1,self.height do
-                self.mtx[i][j] = mtx[i][j]
-            end
-        end
-    end
+    self.mtx = copyMatrix(mtx,self.width,self.height)
 end
 
 function ColorMatrix:setMatrix1(mtx,width,height)
@@ -114,6 +103,29 @@ function ColorMatrix:getSize()
     return self.width, self.height
 end
 
-function ColorMatrix:getMatrix() --!use for read only writing will result in changes to data
-    return self.mtx
+function ColorMatrix:slice(x,y,width,height)
+    if type(x) ~= "number" then error("x is not a number")
+    elseif type(y) ~= "number" then error("y is not a number")
+    elseif type(width) ~= "number" then error("width is not a number")
+    elseif  type(height) ~= "number" then error("height is not a number")
+    elseif width < 1 or height < 1 then error("width and hight must be at least 1")
+    end
+
+    local matrix = {}
+
+    for i=1,width do
+        matrix[i] = {}
+        for j=1,height do
+
+            local subTable = self.mtx[x+(i-1)]
+            if type(subTable) == "table" then matrix[i][j] = subTable[y+(j-1)]
+            else matrix[i][j] = nil end
+        end
+    end
+
+    return ColorMatrix:new1(matrix,width,height)
+end
+
+function ColorMatrix:getMatrix()
+    return copyMatrix(self.mtx,self.width,self.height)
 end

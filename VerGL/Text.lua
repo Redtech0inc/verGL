@@ -195,6 +195,14 @@ local function wrapTokens(tokens,width)
     return lines
 end
 
+local function validateObj(obj,metatable)
+    if not obj then return false
+    elseif type(obj) ~= "table" then return false
+    elseif getmetatable(obj) ~= metatable then return false
+    end
+    return true
+end
+
 function Text:new(pos,text,wrapped,maxWidth)
     local obj = {}
 
@@ -244,7 +252,10 @@ function Text:getText()
 end
 
 function Text:setText(text)
-    self.text = tostring(text)
+    local text = tostring(text)
+    if self.text == text then return end
+
+    self.text = text
 
     self.wrappedText = nil
 end
@@ -282,6 +293,17 @@ end
 
 function Text:isCollidingWithCollisionShape(shape)
     return self.nativeCollision:isCollidingWithCollisionShape(shape)
+end
+
+function Text:isCollidingWithObject(collidingObj)
+    if type(collidingObj) ~= "table" then error("collidingObj is not a object")
+    elseif type(collidingObj.getNativeCollisionShape) ~= "function" then error("collidingObj does not have a native collision shape")
+    end
+
+    local shape = collidingObj:getNativeCollisionShape()
+    if not validateObj(shape,CollisionShape) then error("collidingObj does not return a CollisionShape from getNativeCollisionShape") end
+
+    self:isCollidingWithCollisionShape(shape)
 end
 
 function Text:blitToBuffer(buffer)

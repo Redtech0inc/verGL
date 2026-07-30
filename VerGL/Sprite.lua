@@ -39,6 +39,14 @@ local function getColor(letter)
     return nil
 end
 
+local function validateObj(obj,metatable)
+    if not obj then return false
+    elseif type(obj) ~= "table" then return false
+    elseif getmetatable(obj) ~= metatable then return false
+    end
+    return true
+end
+
 function Sprite:new(pos, img)
     local obj = {}
 
@@ -139,6 +147,14 @@ function Sprite:getNativeCollisionShape()
     return self.nativeCollision
 end
 
+function Sprite:addCollider(top,bottom)
+    return self.nativeCollision:addCollider(Collider:new2D(self.pos,top,bottom))
+end
+
+function Sprite:removeCollider(index)
+    return self.nativeCollision:removeCollider(index)
+end
+
 function Sprite:isCollidingWithPoint(vector)
     return self.nativeCollision:isCollidingWithPoint(vector)
 end
@@ -149,6 +165,17 @@ end
 
 function Sprite:isCollidingWithCollisionShape(shape)
     return self.nativeCollision:isCollidingWithCollisionShape(shape)
+end
+
+function Sprite:isCollidingWithObject(collidingObj)
+    if type(collidingObj) ~= "table" then error("collidingObj is not a object")
+    elseif type(collidingObj.getNativeCollisionShape) ~= "function" then error("collidingObj does not have a native collision shape")
+    end
+
+    local shape = collidingObj:getNativeCollisionShape()
+    if not validateObj(shape,CollisionShape) then error("collidingObj does not return a CollisionShape from getNativeCollisionShape") end
+
+    return self:isCollidingWithCollisionShape(shape)
 end
 
 function Sprite:blitToBuffer(buffer)

@@ -102,25 +102,25 @@ function Collider:getRefPos()
     return self.refPos:copy()
 end
 
-function Collider:getTop()
+function Collider:getRelativeTop()
     return self.top:copy()
 end
 
-function Collider:getBottom()
+function Collider:getRelativeBottom()
     return self.bottom:copy()
 end
 
-function Collider:getScreenTop()
+function Collider:getTop()
     return self.refTop:copy()
 end
 
-function Collider:getScreenBottom()
+function Collider:getBottom()
     return self.refBottom:copy()
 end
 
 function Collider:isCollidingWithPoint(vector)
     if type(vector) ~= "table" then error("vector is not an object")
-    elseif type(vector.x) ~= "number" or type(vector.y) ~= "number" then error("vector.x and/or vector.y are not numbers")
+    elseif type(vector.x) ~= "number" or type(vector.y) ~= "number" then error("vector.x and/or vector.y is not a number")
     end
 
     if
@@ -145,8 +145,8 @@ end
 function Collider:computeOverlap(collider)
     if not validateObj(collider,Collider) then error("provided collider cannot collide") end
 
-    local colliderTop = collider:getScreenTop()
-    local colliderBottom = collider:getScreenBottom()
+    local colliderTop = collider:getTop()
+    local colliderBottom = collider:getBottom()
 
     local overlapX = math.min(self.refBottom.x, colliderBottom.x) - math.max(self.refTop.x, colliderTop.x)
     local overlapY = math.min(self.refBottom.y, colliderBottom.y) - math.max(self.refTop.y, colliderTop.y)
@@ -158,8 +158,8 @@ end
 function Collider:isCollidingWithCollider(collider)
     if not validateObj(collider,Collider) then error("given collider cannot collide") end
 
-    local colliderTop = collider:getScreenTop()
-    local colliderBottom = collider:getScreenBottom()
+    local colliderTop = collider:getTop()
+    local colliderBottom = collider:getBottom()
     --print(self.refTop,self.refBottom,colliderTop,colliderBottom)
 
     if
@@ -174,6 +174,62 @@ function Collider:isCollidingWithCollider(collider)
     end
 
     return true --is inside of bounding box
+end
+
+function Collider:renderBox(buffer, color)
+    if type(buffer) ~= "table" then error("buffer is not an object")
+    elseif type(buffer.blit) ~= "function" then error("buffer does not have a blit method")
+    elseif type(buffer.getSize) ~= "function" then error("buffer does not have a getSize method")
+    elseif type(color) ~= "number" then error("color is not a number")
+    end
+
+    local bufferWidth, bufferHeight = buffer:getSize()
+
+    local width = self.bottom.x-self.top.x+1
+    local height = self.bottom.y-self.top.y+1
+
+    local realX, realY
+    for i=1,width do
+        realX = self.refTop.x+i
+        if realX >= 1 and realX <= bufferWidth then
+
+            for j=1,height do
+                realY = self.refTop.y+j
+                if realY >= 1 and realY <= bufferHeight then
+                    buffer:blit(realX,realY,color,nil,nil)
+                end
+            end
+        end
+    end
+end
+
+function Collider:renderOutline(buffer,color)
+    if type(buffer) ~= "table" then error("buffer is not an object")
+    elseif type(buffer.blit) ~= "function" then error("buffer does not have a 'blit' method")
+    elseif type(buffer.getHeight) ~= "function" then error("buffer does not have a 'getHeight' method")
+    elseif type(color) ~= "number" then error("color is not a number")
+    end
+
+    local bufferHeight = buffer:getHeight()
+
+    local width = self.bottom.x-self.top.x+1
+    local height = self.bottom.y-self.top.y+1
+
+    local realY
+
+    for i=1,height do
+        realY = self.refTop.y+i
+        if realY >= 1 and realY <= bufferHeight then
+            if i==1 or i==height then
+                for j=1,width do
+                    buffer:blit(self.refTop.x+j, realY, color)
+                end
+            else
+                buffer:blit(self.refTop.x+1, realY, color)
+                buffer:blit(self.refTop.x+width, realY, color)
+            end
+        end
+    end
 end
 
 function Collider:__eq(other)

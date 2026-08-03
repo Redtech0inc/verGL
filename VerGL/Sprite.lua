@@ -62,11 +62,13 @@ function Sprite:new(pos, img)
         obj.img = ColorMatrix:new0()
     else obj.img = img end
 
-
     obj.id = id --identifier to be able to find the object
     obj.type = "sprite"
 
     obj.nativeCollision = CollisionShape:new()
+    obj.renderCollision = false
+    obj.boxOrOutline = false
+    obj.collisionColors = {colors.red,colors.green,colors.blue}
 
     id = id + 1
 
@@ -178,6 +180,14 @@ function Sprite:isCollidingWithObject(collidingObj)
     return self:isCollidingWithCollisionShape(shape)
 end
 
+function Sprite:renderNativeCollision(renderCollision,renderOutline,color)
+    self.renderCollision = renderCollision
+    self.boxOrOutline = renderOutline
+    if type(color) == "table" then self.collisionColors = color
+    elseif type(color) == "number" then self.collisionColors = {color}
+    end
+end
+
 function Sprite:blitToBuffer(buffer)
     local width, height = buffer:getSize()
 
@@ -209,6 +219,15 @@ function Sprite:blitToBuffer(buffer)
             ::skip1::
         end
         ::skip0::
+    end
+
+    --render the native collision shape if told to
+    if self.renderCollision then
+        if self.boxOrOutline then
+            self.nativeCollision:renderOutlines(buffer,self.collisionColors)
+        else
+            self.nativeCollision:renderBoxes(buffer,self.collisionColors)
+        end
     end
 end
 

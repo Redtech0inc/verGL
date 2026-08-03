@@ -91,3 +91,45 @@ function CollisionShape:isCollidingWithCollisionShape(shape)
     end
     return false
 end
+
+function CollisionShape:renderBoxes(buffer,color)
+    if type(color) == "number" then color = {color}
+    elseif type(color) ~= "table" then error("argument 'color' must be a color value or table of color values")
+    elseif #color == 0 then error("color value table must have at least one element")
+    end
+
+    local currentColorIndex = 1
+    local currentColor
+
+    for i=1,#self.colliders do
+
+        currentColor = color[currentColorIndex]
+        if type(currentColor) ~= "number" then error("currentColor is not a number") end
+
+        self.colliders[i]:renderBox(buffer,currentColor)
+
+        if currentColorIndex == #color then currentColorIndex = 1
+        else currentColorIndex = currentColorIndex + 1 end
+    end
+end
+
+function CollisionShape:renderOutlines(buffer,color)
+    if type(color) == "number" then color = {color}
+    elseif type(color) ~= "table" then error("argument 'color' must be a color value or table of color values")
+    elseif #color == 0 then error("color value table must have at least one element")
+    end
+
+    local currentColorIndex = 1
+    local currentColor
+
+    for i=1,#self.colliders do
+
+        currentColor = color[currentColorIndex]
+        if type(currentColor) ~= "number" then error("element "..currentColorIndex.." of color table is not a number") end
+
+        self.colliders[i]:renderOutline(buffer,currentColor)
+
+        if currentColorIndex == #color then currentColorIndex = 1
+        else currentColorIndex = currentColorIndex + 1 end
+    end
+end

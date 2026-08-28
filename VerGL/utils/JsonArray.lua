@@ -74,8 +74,8 @@ function JsonArray:new(table,len)
 end
 
 function JsonArray:push(value)
-    table.insert(self.table,value)
     self.len = self.len+1
+    self.table[self.len] = value
 end
 
 function JsonArray:pop()

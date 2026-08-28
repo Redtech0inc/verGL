@@ -31,7 +31,6 @@ function VerGLBuffer:new(width,height,color,textColor)
     end
 
     setmetatable(obj, self)
-    self.__index = self
     return obj
 end
 
@@ -86,7 +85,14 @@ function VerGLBuffer:setChar1(x,y,char)
     if x < 1 or x > self.width then return end
     if y < 1 or y > self.height then return end
 
+    x = math.floor(x)
+    y = math.floor(y)
+
     self.txtBuffer[x][y] = char
+end
+
+function VerGLBuffer:supportsDepth()
+    return false
 end
 
 function VerGLBuffer:refreshColor()
@@ -111,6 +117,9 @@ function VerGLBuffer:blit(x,y,color,textCol,text)
     --check if the coords are in the buffer
     if x < 1 or x > self.width then return end
     if y < 1 or y > self.height then return end
+
+    x = math.floor(x)
+    y = math.floor(y)
 
     --set colors from given inputs
     if color and not text then self.colBuffer[x][y] = color end

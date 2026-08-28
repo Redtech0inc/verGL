@@ -16,7 +16,6 @@ function MeshColor:new(...)
     obj.currentIndex = 1
 
     setmetatable(obj, self)
-    self.__index = self
     return obj
 end
 
@@ -33,11 +32,15 @@ function MeshColor:getNextColor()
 end
 
 function MeshColor:getColor(index)
-    if index < 1 then error("index can not be lower than 1")
-    elseif index > #self.colors then error("index out of bounds for color palette")
-    end
+    index = (index-1) % #self.colors --subtract so that the modulo operator works
+
+    index = index + 1 --then add 1 to go back to lua tables
 
     return self.colors[index]
+end
+
+function MeshColor:getSize()
+    return #self.colors
 end
 
 --pre made ones

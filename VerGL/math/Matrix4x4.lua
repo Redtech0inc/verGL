@@ -33,7 +33,6 @@ function Matrix4x4:new()
     }
 
     setmetatable(obj, self)
-    self.__index = self
     return obj
 end
 
@@ -43,13 +42,12 @@ function Matrix4x4:newProjMat0(aspect,fovRad,zNear,zFar)
     --each sub-table is one column of the matrix since first x then y
     obj.mtx = {
         {1/(aspect*math.tan(fovRad/2)),0,0,0},
-        {0,(1/math.tan(fovRad/2)),0,0},
-        {0,0,((zFar+zNear)/(zNear-zFar)),-1},
-        {0,0,((2*zFar*zNear)/(zNear-zFar)),0}
+        {0,1/math.tan(fovRad/2),0,0},
+        {0,0,(-(zFar+zNear)/(zNear-zFar)),-1},
+        {0,0,((-2*zFar*zNear)/(zNear-zFar)),0}
     }
 
     setmetatable(obj, self)
-    self.__index = self
     return obj
 end
 
@@ -106,4 +104,22 @@ function Matrix4x4:multiply(x,y,z,w)
         output[i] = result
     end
     return output
+end
+
+function Matrix4x4:multiplyMatrix(other)
+    local result = Matrix4x4:new()
+
+    for row = 1, 4 do
+        for col = 1, 4 do
+            local value = 0
+
+            for k = 1, 4 do
+                value = value + self.mtx[k][row] * other.mtx[col][k]
+            end
+
+            result.mtx[col][row] = value --i can directly access it as i'am not an idiot
+        end
+    end
+
+    return result
 end

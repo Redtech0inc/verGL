@@ -1,3 +1,41 @@
+local function recursiveSearch(preDir, target)
+    local files = fs.list(preDir)
+    local file, filePath, finalPath
+    for i=1,#files do
+        file = files[i]
+        filePath = preDir.."/"..file
+        if file == target then --target file is right here in this directory
+            return filePath
+        elseif fs.isDir(filePath) then
+            finalPath = recursiveSearch(filePath, target)
+            if finalPath then return finalPath end
+        end end
+    return nil
+end
+local function findPackage(startDir,targetFile)
+    targetFile = tostring(targetFile)..".lua" --add a .lua so that the require style string is matchable to fs file names
+    startDir = tostring(startDir or "")
+    local files = fs.list(startDir)
+    if #files == 0 then error("no files found in directory '"..startDir.."'") end
+    local file,finalPath
+    for i=1,#files do
+        file = files[i]
+        if file == targetFile then --target file is right here in this directory
+            return file
+        elseif fs.isDir(file) then
+            finalPath = recursiveSearch(file, targetFile)
+            if finalPath then
+                return finalPath:sub(1,#finalPath-4) --chop of the .lua to be requiarable
+        end end
+    end
+    error("could not find file '"..targetFile.."'")
+end
+
+local mountPath = shell.dir()
+if mountPath == "rom/" then mountPath = "" end
+
+require(findPackage(mountPath,"JsonParser"))
+
 ColorMatrix = {}
 ColorMatrix.__index = ColorMatrix
 
@@ -18,6 +56,24 @@ local function copyMatrix(input,width,height)
         end
     end
     return output
+end
+
+local function enforceJsonFormat(compact,spaces)
+    if compact then return ""
+    elseif type(spaces) ~= "number" then return "    "
+    elseif spaces==1 then return "    "
+    end
+
+    local output = ""
+    for _=1,spaces do
+        output = output.."    "
+    end
+    return output
+end
+
+local function toStringJsonStyle(value)
+    if value then return tostring(value) end
+    return "null"
 end
 
 function ColorMatrix:new0()
@@ -43,7 +99,6 @@ function ColorMatrix:new1(matrix,width,height)
     obj.mtx = copyMatrix(matrix,obj.width,obj.height)
 
     setmetatable(obj, self)
-    self.__index = self
     return obj
 end
 
@@ -128,4 +183,24 @@ end
 
 function ColorMatrix:getMatrix()
     return copyMatrix(self.mtx,self.width,self.height)
+end
+
+function ColorMatrix:toJson(isCompact,indents)
+    local parser = JsonParser:new()
+
+    parser:putValue("width",self.width)
+    parser:putValue("height",self.height)
+
+    local mtx = JsonArray:new()
+    local subMtx
+    for i=1,self.width do
+        subMtx = JsonArray:new()
+        for j=1,self.height do
+            if type(self.mtx[i]) == "table" then subMtx:push(self.mtx[i][j]) end
+        end
+        mtx:push(subMtx)
+    end
+    parser:putValue("mtx",mtx)
+
+    return parser:toJson(isCompact,indents)
 end

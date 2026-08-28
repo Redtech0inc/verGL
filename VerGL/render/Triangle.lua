@@ -17,18 +17,13 @@ local function findPackage(startDir,targetFile)
     startDir = tostring(startDir or "")
     local files = fs.list(startDir)
     if #files == 0 then error("no files found in directory '"..startDir.."'") end
-    local file,filePath,finalPath
+    local file,finalPath
     for i=1,#files do
         file = files[i]
-        if #startDir == 0 then
-            filePath = startDir..file
-        else
-            filePath = startDir.."/"..file
-        end
         if file == targetFile then --target file is right here in this directory
-            return filePath
-        elseif fs.isDir(filePath) then
-            finalPath = recursiveSearch(filePath, targetFile)
+            return file
+        elseif fs.isDir(file) then
+            finalPath = recursiveSearch(file, targetFile)
             if finalPath then
                 return finalPath:sub(1,#finalPath-4) --chop of the .lua to be requiarable
         end end
@@ -45,18 +40,46 @@ require(findPackage(mountPath,"Matrix4x4"))
 Triangle = {}
 Triangle.__index = Triangle
 
-local function drawLine(x0, y0, x1, y1, buffer, color)
+local function drawLine(v0, v1, buffer, color)
+    local x0, y0, z0 = v0.x, v0.y, v0.z
+    local x1, y1, z1 = v1.x, v1.y, v1.z
+
     local dx = math.abs(x1 - x0)
     local sx = x0 < x1 and 1 or -1
 
     local dy = -math.abs(y1 - y0)
     local sy = y0 < y1 and 1 or -1
 
+    local dz = z1 - z0
+
     local err = dx + dy
 
+    -- Number of pixels the line travels through.
+    local steps = math.max(dx, -dy)
+
+    local step = 0
+
     while true do
-        --add one to turn to screen cords and set the background for that cell to the given color
-        buffer:blit(x0+1,y0+1,color)
+        -- Interpolation factor from 0 -> 1.
+        local t
+
+        if steps == 0 then
+            t = 0
+        else
+            t = step / steps
+        end
+
+        -- Interpolate depth.
+        local z = z0 + dz * t
+
+        buffer:blit(
+            x0 + 1,
+            y0 + 1,
+            color,
+            nil,
+            nil,
+            z
+        )
 
         if x0 == x1 and y0 == y1 then
             break
@@ -73,6 +96,8 @@ local function drawLine(x0, y0, x1, y1, buffer, color)
             err = err + dx
             y0 = y0 + sy
         end
+
+        step = step + 1
     end
 end
 
@@ -97,7 +122,6 @@ function Triangle:new(vertex1,vertex2,vertex3) --!defined clockwise
     obj.v3 = vertex3
 
     setmetatable(obj, self)
-    self.__index = self
     return obj
 end
 
@@ -165,31 +189,32 @@ function Triangle:project(projMat)
 end
 
 function Triangle:drawFrame(buffer,color)
+    if not buffer:supportsDepth() then error("buffer is not 3D (does not support depth)") end
+
     local width, height = buffer:getSize()
 
     --con vert projected coords back into screen coords for the buffer
-    --*i can ignore z at this point
-    local preFloorV1 = Vector3:new(((self.v1.x+1)/2)*width,((1-self.v1.y)/2)*height,0)
-    local preFloorV2 = Vector3:new(((self.v2.x+1)/2)*width,((1-self.v2.y)/2)*height,0)
-    local preFloorV3 = Vector3:new(((self.v3.x+1)/2)*width,((1-self.v3.y)/2)*height,0)
+    --*i can ignore z at this point | edit: no you can't cause of depth so closer renders above further back
+    local preFloorV1 = Vector3:new(((self.v1.x+1)/2)*width,((1-self.v1.y)/2)*height,self.v1.z)
+    local preFloorV2 = Vector3:new(((self.v2.x+1)/2)*width,((1-self.v2.y)/2)*height,self.v2.z)
+    local preFloorV3 = Vector3:new(((self.v3.x+1)/2)*width,((1-self.v3.y)/2)*height,self.v3.z)
 
-    local screenV1, screenV2, screenV3 = preFloorV1:floor(), preFloorV2:floor(), preFloorV3:floor()
+    local screenV1 = Vector3:new(math.floor(preFloorV1.x),math.floor(preFloorV1.y),preFloorV1.z)
+    local screenV2 = Vector3:new(math.floor(preFloorV2.x),math.floor(preFloorV2.y),preFloorV2.z)
+    local screenV3 = Vector3:new(math.floor(preFloorV3.x),math.floor(preFloorV3.y),preFloorV3.z)
 
     drawLine(
-        screenV1.x, screenV1.y,
-        screenV2.x, screenV2.y,
+        screenV1, screenV2,
         buffer, color
     )
 
     drawLine(
-        screenV2.x, screenV2.y,
-        screenV3.x, screenV3.y,
+        screenV2, screenV3,
         buffer, color
     )
 
     drawLine(
-        screenV3.x, screenV3.y,
-        screenV1.x, screenV1.y,
+        screenV3, screenV1,
         buffer, color
     )
 end

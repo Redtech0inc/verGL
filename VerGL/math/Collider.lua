@@ -17,18 +17,13 @@ local function findPackage(startDir,targetFile)
     startDir = tostring(startDir or "")
     local files = fs.list(startDir)
     if #files == 0 then error("no files found in directory '"..startDir.."'") end
-    local file,filePath,finalPath
+    local file,finalPath
     for i=1,#files do
         file = files[i]
-        if #startDir == 0 then
-            filePath = startDir..file
-        else
-            filePath = startDir.."/"..file
-        end
         if file == targetFile then --target file is right here in this directory
-            return filePath
-        elseif fs.isDir(filePath) then
-            finalPath = recursiveSearch(filePath, targetFile)
+            return file
+        elseif fs.isDir(file) then
+            finalPath = recursiveSearch(file, targetFile)
             if finalPath then
                 return finalPath:sub(1,#finalPath-4) --chop of the .lua to be requiarable
         end end
@@ -41,6 +36,7 @@ if mountPath == "rom/" then mountPath = "" end
 
 require(findPackage(mountPath,"Vector2"))
 require(findPackage(mountPath,"Vector3"))
+require(findPackage(mountPath,"JsonParser"))
 
 Collider = {}
 Collider.__index = Collider
@@ -87,7 +83,6 @@ function Collider:new3D(refPos,top,bottom)
     obj.refBottom = obj.refPos+obj.bottom --calculate where the bottom would be in VerGL coords
 
     setmetatable(obj, self)
-    self.__index = self
     return obj
 end
 
@@ -111,7 +106,6 @@ function Collider:new2D(refPos,top,bottom)
     obj.refBottom = obj.refPos+obj.bottom --calculate where the bottom would be in VerGL coords
 
     setmetatable(obj, self)
-    self.__index = self
     return obj
 end
 
@@ -262,6 +256,16 @@ function Collider:renderOutline(buffer,color)
             end
         end
     end
+end
+
+function Collider:toJson(isCompact,indents)
+    local parser = JsonParser:new()
+
+    parser:putValue("refPos",{self.refPos.x,self.refPos.y,self.refPos.z})
+    parser:putValue("top",{self.top.x,self.top.y,self.top.z})
+    parser:putValue("bottom",{self.bottom.x,self.bottom.y,self.bottom.z})
+
+    return parser:toJson(isCompact,indents)
 end
 
 function Collider:__eq(other)

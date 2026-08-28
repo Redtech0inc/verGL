@@ -65,7 +65,7 @@ end
 
 local function verifyBuffer(buffer)
     if type(buffer) ~= "table" then return false
-    elseif not hasMethods(buffer,"getWidth","getHeight","getSize","refresh","flip","supportsDepth") then return false
+    elseif not hasMethods(buffer,"getWidth","getHeight","getSize","refresh","flip","blit","supportsDepth") then return false
     end
     return true
 end

@@ -175,7 +175,7 @@ end
 function Sprite:toJson(isCompact,indents)
     local parser = JsonParser:new()
 
-    parser:putValue("pos",{self.pos.x,self.pos.y})
+    parser:putValue("pos",self.pos:totable())
     parser:putValue("img",self.img)
     parser:putValue("collisionShape",self.nativeCollision)
 

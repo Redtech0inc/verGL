@@ -261,9 +261,9 @@ end
 function Collider:toJson(isCompact,indents)
     local parser = JsonParser:new()
 
-    parser:putValue("refPos",self.refPos.totable())
-    parser:putValue("top",self.top.totable())
-    parser:putValue("bottom",self.bottom.totable())
+    parser:putValue("refPos",self.refPos:totable())
+    parser:putValue("top",self.top:totable())
+    parser:putValue("bottom",self.bottom:totable())
 
     return parser:toJson(isCompact,indents)
 end

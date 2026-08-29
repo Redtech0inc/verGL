@@ -13,7 +13,7 @@ this is a 2D and 3D graphic library for CC:Tweaked made after the image of 'GLFW
 - uses a custom window class simulating "window handles"
 - comes with two sorts of frame buffers:
   - VerGLBuffer
-  - VerGLDeapthBuffer
+  - VerGLDepthBuffer
 
 ### 2D
 - Vector2: a vector with just x and y (has default vector methods along with other math stuff)

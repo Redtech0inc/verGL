@@ -21,7 +21,7 @@ local function findPackage(startDir,targetFile)
     for i=1,#files do
         file = files[i]
         if file == targetFile then --target file is right here in this directory
-            return file
+            return file:sub(1,#finalPath-4)
         elseif fs.isDir(file) then
             finalPath = recursiveSearch(file, targetFile)
             if finalPath then

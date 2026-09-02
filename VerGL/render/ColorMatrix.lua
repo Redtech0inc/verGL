@@ -1,40 +1,4 @@
-local function recursiveSearch(preDir, target)
-    local files = fs.list(preDir)
-    local file, filePath, finalPath
-    for i=1,#files do
-        file = files[i]
-        filePath = preDir.."/"..file
-        if file == target then --target file is right here in this directory
-            return filePath
-        elseif fs.isDir(filePath) then
-            finalPath = recursiveSearch(filePath, target)
-            if finalPath then return finalPath end
-        end end
-    return nil
-end
-local function findPackage(startDir,targetFile)
-    targetFile = tostring(targetFile)..".lua" --add a .lua so that the require style string is matchable to fs file names
-    startDir = tostring(startDir or "")
-    local files = fs.list(startDir)
-    if #files == 0 then error("no files found in directory '"..startDir.."'") end
-    local file,finalPath
-    for i=1,#files do
-        file = files[i]
-        if file == targetFile then --target file is right here in this directory
-            return file
-        elseif fs.isDir(file) then
-            finalPath = recursiveSearch(file, targetFile)
-            if finalPath then
-                return finalPath:sub(1,#finalPath-4) --chop of the .lua to be requiarable
-        end end
-    end
-    error("could not find file '"..targetFile.."'")
-end
-
-local mountPath = shell.dir()
-if mountPath == "rom/" then mountPath = "" end
-
-require(findPackage(mountPath,"JsonParser"))
+--#include ../utils/Helpers.lua
 
 ColorMatrix = {}
 ColorMatrix.__index = ColorMatrix
@@ -58,24 +22,6 @@ local function copyMatrix(input,width,height)
     return output
 end
 
-local function enforceJsonFormat(compact,spaces)
-    if compact then return ""
-    elseif type(spaces) ~= "number" then return "    "
-    elseif spaces==1 then return "    "
-    end
-
-    local output = ""
-    for _=1,spaces do
-        output = output.."    "
-    end
-    return output
-end
-
-local function toStringJsonStyle(value)
-    if value then return tostring(value) end
-    return "null"
-end
-
 function ColorMatrix:new0()
     return ColorMatrix:new1({{}},0,0)
 end
@@ -97,6 +43,35 @@ function ColorMatrix:new1(matrix,width,height)
     obj.height = height
 
     obj.mtx = copyMatrix(matrix,obj.width,obj.height)
+
+    setmetatable(obj, self)
+    return obj
+end
+
+function ColorMatrix:new2(color,width,height)
+    local obj = {}
+
+    obj.mtx = {}
+
+    if type(width) ~= "number" then width = 0
+    elseif width < 0 then width = 0
+    else width = math.floor(width) end
+
+    if type(height) ~= "number" then height = 0
+    elseif height < 0 then height = 0
+    else height = math.floor(height) end
+
+    if not isColor(color) then color = colors.white end
+
+    obj.width = width
+    obj.height = height
+
+    for i=1,width do
+        obj.mtx[i] = {}
+        for j=1,height do
+            obj.mtx[i][j] = color
+        end
+    end
 
     setmetatable(obj, self)
     return obj
@@ -179,6 +154,28 @@ function ColorMatrix:slice(x,y,width,height)
     end
 
     return ColorMatrix:new1(matrix,width,height)
+end
+
+function ColorMatrix:merge(colMtx,x,y)
+    if not validateObj(colMtx,ColorMatrix) then error("colMtx is not a ColoMatrix object")
+    elseif type(x) ~= "number" then error("x is not a number")
+    elseif type(y) ~= "number" then error("y is not a number")
+    end
+
+    local matrix = {}
+    local relX, relY = x+colMtx.width-1, y+colMtx.height-1
+    for i=1,self.width do
+        matrix[i] = {}
+        for j=1,self.height do
+            if (i >= x and i <= relX) and (j >= y and j <= relY) then
+                matrix[i][j] = colMtx.mtx[(i-x)+1][(j-y)+1]
+            else
+                matrix[i][j] = self.mtx[i][j]
+            end
+        end
+    end
+
+    return ColorMatrix:new1(matrix,self.width,self.height) --didn't change cause we just added one image over the other
 end
 
 function ColorMatrix:getMatrix()

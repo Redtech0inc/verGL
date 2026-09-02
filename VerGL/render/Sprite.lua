@@ -1,78 +1,13 @@
-local function recursiveSearch(preDir, target)
-    local files = fs.list(preDir)
-    local file, filePath, finalPath
-    for i=1,#files do
-        file = files[i]
-        filePath = preDir.."/"..file
-        if file == target then --target file is right here in this directory
-            return filePath
-        elseif fs.isDir(filePath) then
-            finalPath = recursiveSearch(filePath, target)
-            if finalPath then return finalPath end
-        end end
-    return nil
-end
-local function findPackage(startDir,targetFile)
-    targetFile = tostring(targetFile)..".lua" --add a .lua so that the require style string is matchable to fs file names
-    startDir = tostring(startDir or "")
-    local files = fs.list(startDir)
-    if #files == 0 then error("no files found in directory '"..startDir.."'") end
-    local file,finalPath
-    for i=1,#files do
-        file = files[i]
-        if file == targetFile then --target file is right here in this directory
-            return file
-        elseif fs.isDir(file) then
-            finalPath = recursiveSearch(file, targetFile)
-            if finalPath then
-                return finalPath:sub(1,#finalPath-4) --chop of the .lua to be requiarable
-        end end
-    end
-    error("could not find file '"..targetFile.."'")
-end
-
-local mountPath = shell.dir()
-if mountPath == "rom/" then mountPath = "" end
-
-require(findPackage(mountPath,"CollisionShape"))
-require(findPackage(mountPath,"ColorMatrix"))
+--#include ColorMatrix.lua
+--#include ../math/Vector2.lua
+--#include ../math/CollisionShape.lua
+--#include ../utils/JsonParser.lua
+--#include ../utils/Helpers.lua
 
 Sprite = {}
 Sprite.__index = Sprite
 
-local id = 0
-
-local colorTable = {}
-colorTable["0"] = colors.white
-colorTable["1"] = colors.orange
-colorTable["2"] = colors.magenta
-colorTable["3"] = colors.lightBlue
-colorTable["4"] = colors.yellow
-colorTable["5"] = colors.lime
-colorTable["6"] = colors.pink
-colorTable["7"] = colors.gray
-colorTable["8"] = colors.lightGray
-colorTable["9"] = colors.cyan
-colorTable["a"] = colors.purple
-colorTable["b"] = colors.blue
-colorTable["c"] = colors.brown
-colorTable["d"] = colors.green
-colorTable["e"] = colors.red
-colorTable["f"] = colors.black
-
-local function getColor(letter)
-    local colorOut = colorTable[letter]
-    if colorOut then return colorOut end
-    return nil
-end
-
-local function validateObj(obj,metatable)
-    if not obj then return false
-    elseif type(obj) ~= "table" then return false
-    elseif getmetatable(obj) ~= metatable then return false
-    end
-    return true
-end
+local spriteId = 0
 
 function Sprite:new(pos, img)
     local obj = {}
@@ -89,7 +24,7 @@ function Sprite:new(pos, img)
         obj.img = ColorMatrix:new0()
     else obj.img = img end
 
-    obj.id = id --identifier to be able to find the object
+    obj.id = spriteId --identifier to be able to find the object
     obj.type = "sprite"
 
     obj.nativeCollision = CollisionShape:new()
@@ -97,7 +32,7 @@ function Sprite:new(pos, img)
     obj.boxOrOutline = false
     obj.collisionColors = {colors.red,colors.green,colors.blue}
 
-    id = id + 1
+    spriteId = spriteId + 1
 
     setmetatable(obj, self)
     return obj

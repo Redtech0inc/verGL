@@ -1,0 +1,21 @@
+{
+    "packages": [
+        "ColorMatrix",
+        "Mesh",
+        "MeshColor",
+        "Sprite",
+        "Text",
+        "Triangle"
+    ],
+    "config":{
+        "type": "exclude",
+        "conditions":[
+            {
+                "isVerGL3D": false,
+                "indices": [
+                    2,3,6
+                ]
+            }
+        ]
+    }
+}

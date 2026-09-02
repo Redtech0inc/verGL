@@ -1,21 +1,9 @@
+--#include Helpers.lua
+
 JsonArray = {}
 JsonArray.__index = JsonArray
 
-local function validateObj(obj,metatable)
-    if not obj then return false
-    elseif type(obj) ~= "table" then return false
-    elseif getmetatable(obj) ~= metatable then return false
-    end
-    return true
-end
-
-local function toJsonStyleString(value)
-    if type(value) == "nil" then return "null"
-    elseif type(value)=="string" or type(value)=="thread" or type(value)=="userdata" then return "\""..tostring(value).."\"" end --treat all data types that we can't really process down below as a string by default
-    return tostring(value)
-end
-
-local function parseTable(table,len,isCompact,indents)
+local function parseTableJA(table,len,isCompact,indents)
     local output = "["
 
     local indentationStr = ("    "):rep(indents)
@@ -41,7 +29,7 @@ local function parseTable(table,len,isCompact,indents)
                 else output = output..tostring(result)
                 end
 
-            else output = output..parseTable(value, #value, isCompact, indents+1)
+            else output = output..parseTableJA(value, #value, isCompact, indents+1)
             end
         else output = output..toJsonStyleString(value)
         end
@@ -93,5 +81,10 @@ function JsonArray:toJson(isCompact,indents)
     elseif indents < 1 then indents = 1
     end
 
+<<<<<<< HEAD
+    return parseTableJA(self.table,self.len,isCompact,indents)
+end
+=======
     return parseTable(self.table,self.len,isCompact,indents)
 end
+>>>>>>> 060ef418e70401603b308c788c74ce84e75544f8

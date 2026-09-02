@@ -81,10 +81,5 @@ function JsonArray:toJson(isCompact,indents)
     elseif indents < 1 then indents = 1
     end
 
-<<<<<<< HEAD
     return parseTableJA(self.table,self.len,isCompact,indents)
 end
-=======
-    return parseTable(self.table,self.len,isCompact,indents)
-end
->>>>>>> 060ef418e70401603b308c788c74ce84e75544f8

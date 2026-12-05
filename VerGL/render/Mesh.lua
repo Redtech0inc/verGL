@@ -1,5 +1,5 @@
 --#include MeshColor.lua
---#include Triangle.lua
+--#include Polygon.lua
 
 Mesh = {}
 Mesh.__index = Mesh
@@ -18,9 +18,9 @@ local function cutObjFile(path)
             currentObjIndex = currentObjIndex + 1
             output[currentObjIndex] = {v={},f={}}
         elseif indicator == "v " then
-            table.insert(output[currentObjIndex].v,line:sub(3,#line)) --chop off the 'v' and the space
+            table.insert(output[currentObjIndex].v,line:sub(3)) --chop off the 'v' and the space
         elseif indicator == "f " then
-            table.insert(output[currentObjIndex].f,line:sub(3,#line)) --chop off the 'f' and the space
+            table.insert(output[currentObjIndex].f,line:sub(3)) --chop off the 'f' and the space
         end
     end
 
@@ -30,7 +30,7 @@ end
 function Mesh:new0()
     local obj = {}
 
-    obj.triangles = {}
+    obj.polygons = {}
     obj.color = MeshColors.MISSING
 
     setmetatable(obj, self)
@@ -38,36 +38,36 @@ function Mesh:new0()
 end
 
 function Mesh:new1(...)
-    local triangles = {...}
+    local polygons = {...}
 
     local obj = {}
 
     obj.color = MeshColors.MISSING
 
-    --validate all triangles
-    for i=1,#triangles do
-        if not validateObj(triangles[i],Triangle) then error("triangle "..i.." is not a Triangle object") end
+    --validate all polys
+    for i=1,#polygons do
+        if not validateObj(polygons[i],Polygon) then error("polygons "..i.." is not a Polygon object") end
     end
 
-    obj.triangles = triangles
+    obj.polygons = polygons
 
     setmetatable(obj, self)
     return obj
 end
 
-function Mesh:addTri(triangle)
-    if not validateObj(triangle,Triangle) then error("triangle is not a Triangle object") end
+function Mesh:addPoly(polygon)
+    if not validateObj(polygon,Polygon) then error("polygon is not a Polygon object") end
 
-    self.triangles[#self.triangles] = triangle
+    self.polygons[#self.polygons] = polygon
 
-    return #self.triangles
+    return #self.polygons
 end
 
-function Mesh:removeTri(index)
+function Mesh:removePoly(index)
     if index < 1 then error("index can not be smaller than 1")
-    elseif index > #self.triangles then error("index "..index.." is out of bounds for triangles")
+    elseif index > #self.polygons then error("index "..index.." is out of bounds for polygons")
     end
-    table.remove(self.triangles,index)
+    table.remove(self.polygons,index)
 end
 
 function Mesh:setColor(meshColor)
@@ -76,8 +76,6 @@ function Mesh:setColor(meshColor)
 end
 
 function Mesh:loadObj(path)
-    --local file = io.open("consoleDump.log","w")
-
     path = tostring(path)
     if not fs.exists(path) then error("file '"..path.."' does not exist") end
 
@@ -88,62 +86,32 @@ function Mesh:loadObj(path)
     --create vertices
     local vertices = {}
 
+    local v, f
+    local x, y, z
+    local faces, line, polyVectors
     for i=1,#objLines do
-        local v = objLines[i].v
-        local f = objLines[i].f
+        v = objLines[i].v
+        f = objLines[i].f
 
         for j=1,#v do
-            local line = v[j]
+            line = v[j]
 
-            local x, y, z = line:match("^(%S+)%s+(%S+)%s+(%S+)")
+            x, y, z = line:match("^(%S+)%s+(%S+)%s+(%S+)")
 
-            table.insert(vertices,Vector3:new(tonumber(x),tonumber(y),tonumber(z)))
+            table.insert(vertices,Vector3.new(tonumber(x),tonumber(y),tonumber(z)))
         end
 
         --create triangles(faces)
-        local faces = {}
+        faces = {}
         for j=1,#f do
-            local line = f[j]
+            line = f[j]
 
-            local vI1, vI2, vI3 = line:match("^(%S+)%s+(%S+)%s+(%S+)")
+            polyVectors = {}
+            for index in line:gmatch("%S+") do
+                polyVectors[#polyVectors+1] = vertices[tonumber(index:match("^(%d+)"))] or Vector3.new()
+            end
 
-            local v1 = vertices[tonumber(vI1:match("^(%d+)"))] or Vector3:new(0,0,0)
-            local v2 = vertices[tonumber(vI2:match("^(%d+)"))] or Vector3:new(0,0,0)
-            local v3 = vertices[tonumber(vI3:match("^(%d+)"))] or Vector3:new(0,0,0)
-
-            --[[file:write(
-                "FACE ",
-                i," ",
-                j," ",
-                vI1," ", vI2," ", vI3,
-                "\n"
-            )
-
-            file:write(
-                "V1 ",
-                v1.x," ",
-                v1.y," ",
-                v1.z,
-                "\n"
-            )
-
-            file:write(
-                "V2 ",
-                v2.x," ",
-                v2.y," ",
-                v2.z,
-                "\n"
-            )
-
-            file:write(
-                "V3 ",
-                v3.x," ",
-                v3.y," ",
-                v3.z,
-                "\n"
-            )]]
-
-            faces[#faces+1] = Triangle:new(v1, v2, v3)
+            faces[#faces+1] = Polygon:new1(polyVectors)
         end
         meshes[#meshes+1] = Mesh:new1(table.unpack(faces))
     end
@@ -153,14 +121,14 @@ end
 
 function Mesh:manualProject(projMat)
     local outputTriangles = {}
-    for i=1,#self.triangles do
-        outputTriangles[i] = self.triangles[i]:project(projMat)
+    for i=1,#self.polygons do
+        outputTriangles[i] = self.polygons[i]:project(projMat)
     end
 
     local newMesh = {}
-    newMesh.triangles = outputTriangles
+    newMesh.polygons = outputTriangles
     newMesh.color = self.color
-    newMesh.triCols = self.triCols
+    newMesh.polyCols = self.polyCols
 
     setmetatable(newMesh, Mesh)
     return newMesh
@@ -170,8 +138,8 @@ function Mesh:drawFrame(projMat,buffer)
     if not validateObj(projMat,Matrix4x4) then error("projMat is not a Matrix4x4 object") end
 
     local projTri
-    for i=1,#self.triangles do
-        projTri = self.triangles[i]:project(projMat)
+    for i=1,#self.polygons do
+        projTri = self.polygons[i]:project(projMat)
         projTri:drawFrame(buffer, self.color:getColor(i))
     end
 end

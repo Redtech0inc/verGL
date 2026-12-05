@@ -1,2 +1,5 @@
 #exclude the vscode files for this workspace
 .vscode
+
+# side assets
+sideAssets

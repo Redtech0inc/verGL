@@ -1,7 +1,15 @@
 VerGLDepthBuffer = {}
 VerGLDepthBuffer.__index = VerGLDepthBuffer
 
-function VerGLDepthBuffer:new(width,height,zNear,defaultZ,color,textColor)
+---creates a new 3D buffer
+---@param width number the width of the buffer
+---@param height number the height of the buffer
+---@param zFar number this is the far clipping plane (original z point for every pixel)
+---@param defaultZ number a Z coordinate assign if a `blit` operation is not provided with one
+---@param color number|nil the default background color, defaults to `colors.black`if not provided
+---@param textColor number|nil the default text color, defaults to `colors.white`if not provided
+---@warn will crash upon rendering if not not provided with a real color values
+function VerGLDepthBuffer:new(width,height,zFar,defaultZ,color,textColor)
     local obj = {}
 
     if type(width) ~= "number" then obj.width = 5
@@ -14,13 +22,13 @@ function VerGLDepthBuffer:new(width,height,zNear,defaultZ,color,textColor)
     else obj.height = math.floor(height)
     end
 
-    if type(zNear) ~= "number" then obj.zNear = 100
-    elseif zNear < 0 then obj.zNear = 100
-    else obj.zNear = zNear
+    if type(zFar) ~= "number" then obj.zFar = 100
+    elseif zFar < 0 then obj.zFar = 100
+    else obj.zFar = zFar
     end
 
     if type(defaultZ) ~= "number" then obj.defaultZ = 0
-    elseif defaultZ < 0 or defaultZ > obj.zNear then obj.defaultZ = 0
+    elseif defaultZ < 0 or defaultZ > obj.zFar then obj.defaultZ = 0
     else obj.defaultZ = defaultZ
     end
 
@@ -41,7 +49,7 @@ function VerGLDepthBuffer:new(width,height,zNear,defaultZ,color,textColor)
             table.insert(obj.colBuffer[i],obj.color)
             table.insert(obj.txtColBuffer[i],obj.textColor)
             table.insert(obj.txtBuffer[i]," ")
-            table.insert(obj.depthBuffer[i],obj.zNear)
+            table.insert(obj.depthBuffer[i],obj.zFar)
         end
     end
 
@@ -49,54 +57,92 @@ function VerGLDepthBuffer:new(width,height,zNear,defaultZ,color,textColor)
     return obj
 end
 
+---retrieves the width of this buffer
+---@return number width the width
 function VerGLDepthBuffer:getWidth()
     return self.width
 end
 
+---retrieves the height of this buffer
+---@return number width the height
 function VerGLDepthBuffer:getHeight()
     return self.height
 end
 
+---retrieves the size of this buffer
+---@return number width the width of this buffer
+---@return number height the height of this buffer
 function VerGLDepthBuffer:getSize()
     return self.width, self.height
 end
 
+---retrieves the color of this buffer
+---@return number color the default background color
 function VerGLDepthBuffer:getColor()
     return self.color
 end
 
+---retrieves the text color of this buffer
+---@return number textColor the default text color
 function VerGLDepthBuffer:getTextColor()
     return self.textColor
 end
 
+--TODO: rename zFar cause that sh*t don't make sense
+
+---retrieves the far clipping plane
+---@return number zFar the original depth of every pixel
+function VerGLDepthBuffer:getZFar()
+    return self.zFar
+end
+
+---retrieves the default z distance of pixels
+---@return number defaultZ the z point used for `blit` calls that don't define one
+---@see #blit VerGLDepthBuffer:blit the way to write to this buffer
+function VerGLDepthBuffer:getDefaultZ()
+    return self.defaultZ
+end
+
+---sets the color of this buffer
+---@param color number the new default background color
 function VerGLDepthBuffer:setBackgroundColor(color)
     for x=1,self.width do
         for y=1,self.height do
             self.colBuffer[x][y] = color
-            self.depthBuffer[x][y] = self.zNear
+            self.depthBuffer[x][y] = self.zFar
         end
     end
 end
 
+---sets the text color of this buffer
+---@param color number the new default text color
 function VerGLDepthBuffer:setTextColor(color)
     for x=1,self.width do
         for y=1,self.height do
             self.txtColBuffer[x][y] = color
-            self.depthBuffer[x][y] = self.zNear
+            self.depthBuffer[x][y] = self.zFar
         end
     end
 end
 
+---sets a character for every pixel
+---@param char string the character you want to cover the buffer with
 function VerGLDepthBuffer:setChar0(char)
     char = string.sub(tostring(char),1,1)
     for x=1,self.width do
         for y=1,self.height do
             self.txtBuffer[x][y] = char
-            self.depthBuffer[x][y] = self.zNear
+            self.depthBuffer[x][y] = self.zFar
         end
     end
 end
 
+---sets a character for a specific pixel
+---@param x number the X coordinate to put the char at (screen coords)
+---@param y number the Y coordinate to put the char at (screen coords)
+---@param char string the character you want to put in the buffer
+---@param pointZ number|nil used for accomplishing depth perception, will use `defaultZ` if not provided (to enable 2D assets in 3D space) 
+---@warn x and y have to be in the buffer otherwise it will return
 function VerGLDepthBuffer:setChar1(x,y,char,pointZ)
     char = string.sub(tostring(char),1,1)
 
@@ -116,28 +162,42 @@ function VerGLDepthBuffer:setChar1(x,y,char,pointZ)
     self.txtBuffer[x][y] = char
 end
 
+---tells you if this buffer supports depth
+---@return boolean is3D `true`, i mean its a 3D buffer of course it supports depth, that's its only purpose
 function VerGLDepthBuffer:supportsDepth()
     return true
 end
 
+---sets the background color of all pixels to the default background color
 function VerGLDepthBuffer:refreshColor()
     self:setBackgroundColor(self.color)
 end
 
+---sets the text color of all pixels to the default text color
 function VerGLDepthBuffer:refreshTextColor()
     self:setTextColor(self.textColor)
 end
 
+---sets the text of all pixels to a space
 function VerGLDepthBuffer:refreshText()
     self:setChar0(" ")
 end
 
+---resets all pixels in the buffer to their original form
 function VerGLDepthBuffer:refresh()
     self:refreshColor()
     self:refreshTextColor()
     self:refreshText()
 end
 
+---sets a pixel to a desired state
+---@param x number the X coordinate of the pixel you want to write to (screen coords)
+---@param y number the Y coordinate of the pixel you want to write to (screen coords)
+---@param color number the color you want to set the pixel to
+---@param textCol number the color you want to set the pixel's text to
+---@param text string a string that will be written to as many pixels as required, uses bold wrapping (will wrap if there isn't enough space)
+---@param pointZ number|nil used for accomplishing depth perception, will use `defaultZ` if not provided (to enable 2D assets in 3D space)
+---@warn call is skipped if x or y is not in the buffer
 function VerGLDepthBuffer:blit(x,y,color,textCol,text,pointZ) --put pointZ as last one so that 2D operations still work as usual
     --check if the coords are in the buffer
     if x < 1 or x > self.width then return end
@@ -187,6 +247,10 @@ function VerGLDepthBuffer:blit(x,y,color,textCol,text,pointZ) --put pointZ as la
     end
 end
 
+---renders the buffer to the screen
+---@param output table the output peripheral to render to (must be like `term`)
+---@param x number the X coord of the point where the buffer starts to render (screen coords)
+---@param y number the Y coord of the point where the buffer starts to render (screen coords)
 function VerGLDepthBuffer:flip(output, x, y)
     --gather initial values from terminal
     local initialX, initialY = output.getCursorPos()

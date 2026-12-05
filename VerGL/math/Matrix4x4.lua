@@ -40,7 +40,7 @@ end
 
 ---creates a new projection matrix
 ---@param aspect number the width to height ratio
----@param fovRad number the field of view in radiants (most use `1.57079632679 = 90°`)
+---@param fovRad number the horizontal field of view in radiants (most use `1.57079632679 = 90°`)
 ---@param zNear number the position of the close clipping plane/canvas
 ---@param zFar number the position of the far clipping plane
 ---@return Matrix4x4 projMat a matrix used for projection
@@ -61,7 +61,7 @@ end
 
 ---creates a new projection matrix
 ---@param aspect number the width to height ratio
----@param fovDeg number the field of view in degrees (most use `90°`)
+---@param fovDeg number the horizontal field of view in degrees (most use `90°`)
 ---@param zNear number the position of the close clipping plane/canvas
 ---@param zFar number the position of the far clipping plane
 ---@return Matrix4x4 projMat a matrix used for projection
@@ -73,7 +73,7 @@ end
 ---creates a new projection matrix
 ---@param width number the width of your screen/canvas
 ---@param height number the height of your screen/canvas
----@param fovRad number the field of view in radiants (most use `1.57079632679 = 90°`)
+---@param fovRad number the horizontal field of view in radiants (most use `1.57079632679 = 90°`)
 ---@param zNear number the position of the close clipping plane/canvas
 ---@param zFar number the position of the far clipping plane
 ---@return Matrix4x4 projMat a matrix used for projection
@@ -85,7 +85,7 @@ end
 ---creates a new projection matrix
 ---@param width number the width of your screen/canvas
 ---@param height number the height of your screen/canvas
----@param fovDeg number the field of view in degrees (most use `90°`)
+---@param fovDeg number the horizontal field of view in degrees (most use `90°`)
 ---@param zNear number the position of the close clipping plane/canvas
 ---@param zFar number the position of the far clipping plane
 ---@return Matrix4x4 projMat a matrix used for projection

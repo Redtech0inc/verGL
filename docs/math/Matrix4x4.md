@@ -28,7 +28,7 @@ creates a new projection matrix<br>
 
 ### Parameters:
 - **(number)** aspect: the width to height ratio<br>
-- **(number)** fovRad: the field of view in radiants (most use `1.57079632679 = 90°`)<br>
+- **(number)** fovRad: the horizontal field of view in radiants (most use `1.57079632679 = 90°`)<br>
 - **(number)** zNear: the position of the close clipping plane/canvas<br>
 - **(number)** zFar: the position of the far clipping plane<br>
 
@@ -43,7 +43,7 @@ creates a new projection matrix<br>
 
 ### Parameters:
 - **(number)** aspect: the width to height ratio<br>
-- **(number)** fovDeg: the field of view in degrees (most use `90°`)<br>
+- **(number)** fovDeg: the horizontal field of view in degrees (most use `90°`)<br>
 - **(number)** zNear: the position of the close clipping plane/canvas<br>
 - **(number)** zFar: the position of the far clipping plane<br>
 
@@ -59,7 +59,7 @@ creates a new projection matrix<br>
 ### Parameters:
 - **(number)** width: the width of your screen/canvas<br>
 - **(number)** height: the height of your screen/canvas<br>
-- **(number)** fovRad: the field of view in radiants (most use `1.57079632679 = 90°`)<br>
+- **(number)** fovRad: the horizontal field of view in radiants (most use `1.57079632679 = 90°`)<br>
 - **(number)** zNear: the position of the close clipping plane/canvas<br>
 - **(number)** zFar: the position of the far clipping plane<br>
 
@@ -75,7 +75,7 @@ creates a new projection matrix<br>
 ### Parameters:
 - **(number)** width: the width of your screen/canvas<br>
 - **(number)** height: the height of your screen/canvas<br>
-- **(number)** fovDeg: the field of view in degrees (most use `90°`)<br>
+- **(number)** fovDeg: the horizontal field of view in degrees (most use `90°`)<br>
 - **(number)** zNear: the position of the close clipping plane/canvas<br>
 - **(number)** zFar: the position of the far clipping plane<br>
 
